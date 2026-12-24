@@ -1,0 +1,86 @@
+"""Run the official LDN generator with explicit inputs and provenance."""
+import argparse
+import hashlib
+import json
+import sys
+import tomllib
+from pathlib import Path
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="python -m aidirector ldn")
+    sub = parser.add_subparsers(dest="command", required=True)
+    generate = sub.add_parser("generate")
+    for flag in ("config", "checkpoint", "notes", "script", "out"):
+        generate.add_argument("--" + flag, required=True)
+    generate.add_argument("--seed", type=int, default=0)
+    generate.add_argument("--device", default="cuda")
+    args = parser.parse_args(argv)
+    try:
+        result = run(args)
+        print(json.dumps(result, ensure_ascii=False))
+        return 0
+    except Exception as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False))
+        return 1
+
+
+def run(args):
+    paths = {name: Path(getattr(args, name)).resolve() for name in ("config", "checkpoint", "notes", "script")}
+    for name, path in paths.items():
+        if not path.is_file():
+            raise FileNotFoundError(f"{name} file not found: {path}")
+    with paths["config"].open("rb") as f:
+        config = tomllib.load(f)["ldn"]
+    source = Path(config["source"])
+    if not source.is_absolute():
+        source = paths["config"].parent / source
+    source = source.resolve()
+    if not (source / "strata" / "generate.py").is_file():
+        raise FileNotFoundError(f"LDN source not found: {source}")
+    sys.path.insert(0, str(source))
+    try:
+        import numpy as np
+        import torch
+        from strata import generate
+    except ImportError as exc:
+        raise RuntimeError(f"Missing LDN dependency: {exc}. Install official requirements in the project environment.") from exc
+    if args.device.startswith("cuda") and not torch.cuda.is_available():
+        raise RuntimeError("CUDA device unavailable; install a CUDA-enabled PyTorch and check the NVIDIA driver")
+    notes = json.loads(paths["notes"].read_text(encoding="utf-8"))
+    script = json.loads(paths["script"].read_text(encoding="utf-8"))
+    frames = notes["n_frames"]
+    if not isinstance(frames, int) or isinstance(frames, bool) or frames <= 0:
+        raise ValueError("notes n_frames must be a positive integer")
+    if notes.get("hz") != 30:
+        raise ValueError("notes hz must be 30")
+    torch.set_grad_enabled(False)
+    resources = generate.load(str(paths["checkpoint"]), args.device)
+    motion = generate.from_notes(resources, notes, script, args.seed)
+    if motion.shape != (frames, 63) or not np.isfinite(motion).all():
+        raise ValueError(f"Invalid motion: expected ({frames}, 63) finite values, got {motion.shape}")
+    out = Path(args.out).resolve()
+    if out.suffix.lower() != ".npz":
+        raise ValueError("output must end in .npz")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    np.savez(out, x=motion)
+    def digest(path):
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    source_digest = hashlib.sha256()
+    for file in sorted((source / "strata").rglob("*")):
+        if file.is_file() and file.suffix in (".py", ".json"):
+            source_digest.update(file.relative_to(source).as_posix().encode("utf-8") + b"\0")
+            source_digest.update(file.read_bytes())
+    result = {"status": "ok", "output": str(out), "frames": frames, "channels": 63,
+              "seed": args.seed, "device": args.device,
+              "gpu": torch.cuda.get_device_name(torch.device(args.device)) if args.device.startswith("cuda") else None,
+              "torch": torch.__version__, "numpy": np.__version__,
+              "checkpoint": str(paths["checkpoint"]), "checkpoint_sha256": digest(paths["checkpoint"]),
+              "notes": str(paths["notes"]), "notes_sha256": digest(paths["notes"]),
+              "script": str(paths["script"]), "script_sha256": digest(paths["script"]),
+              "config_sha256": digest(paths["config"]), "source": str(source),
+              "source_sha256": source_digest.hexdigest(), "output_sha256": digest(out)}
+    metadata = out.with_suffix(out.suffix + ".json")
+    result["metadata"] = str(metadata)
+    metadata.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return result

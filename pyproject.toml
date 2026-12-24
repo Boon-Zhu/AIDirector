@@ -1,0 +1,9 @@
+[project]
+name = "aidirector"
+version = "0.1.0"
+description = "AI Director production CLI"
+requires-python = ">=3.12,<3.13"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"

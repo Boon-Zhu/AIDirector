@@ -1,5 +1,7 @@
 # AI Director
 
+三维演员校验与语音工具分别见 [演员说明](docs/actor.md) 和 [语音说明](docs/speech.md)。
+
 ## LDN 推理（Windows、Python 3.12）
 
 项目环境与 Blender、GPT-SoVITS 环境分开。安装 NVIDIA 驱动和 Python 3.12，创建项目 `.venv`。从 [LDN 官方仓库](https://github.com/shurandaa/Layered-Director-Notes-for-Facial-Motion-Generation) 获取源码，按其说明安装依赖及从官方数据集下载权重，并核对 `SHA256SUMS`。例如在 PowerShell 中：
@@ -32,3 +34,15 @@ source = "ldn/source"
 ```powershell
 .venv/Scripts/python -m unittest discover -s tests
 ```
+
+### 复现官方验证集样例
+
+将官方 `clips.json`、`scripts.json`、`names.json`、`curves_val.npz`、`nltk_data` 和权重下载到 `.local/ldn/data` 并核对 `SHA256SUMS`。使用随仓库提供的辅助工具从验证集的首条轨迹按官方编码器生成 notes 和脚本；它们是本地样例数据，不提交到仓库。
+
+```powershell
+.venv/Scripts/python tools/prepare_ldn_sample.py --source .local/ldn/source --data .local/ldn/data --out .local/ldn/sample
+$env:STRATA_NLTK_DATA = (Resolve-Path .local/ldn/data/nltk_data).Path
+.venv/Scripts/python -m aidirector ldn generate --config .local/config.toml --checkpoint .local/ldn/data/checkpoints/strata_s0.pt --notes .local/ldn/sample/notes.json --script .local/ldn/sample/script.json --out .local/ldn/sample/motion.npz --seed 0 --device cuda
+```
+
+为运行真实 GPU 集成测试，设置 `AIDIRECTOR_LDN_TEST_ROOT` 为含 `config.toml`、`checkpoints/strata_s0.pt`、`sample/notes.json`、`sample/script.json` 的目录，并设置上述 NLTK 环境变量，然后运行 unittest。未设置时该测试跳过。

@@ -2,6 +2,10 @@
 
 AI Director 从中文剧本生成单角色三维表演。首轮要验证 Layered Director Notes（LDN）的能力，尤其是同一段语音和停顿下，加入导演指令能否让观众看懂角色开口前的反应。
 
+##  开发环境
+---
+GitHub 相关操作使用 Github CLI。
+
 ## 开始工作
 
 1. 先读 [GLOSSARY.md](GLOSSARY.md)，再按下表查阅相关 ADR。变更术语或遇到决策冲突时，遵循[领域文档规则](docs/agents/domain.md)。

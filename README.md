@@ -8,13 +8,15 @@
 
 ```powershell
 py -3.12 -m venv .venv
-git clone https://github.com/shurandaa/Layered-Director-Notes-for-Facial-Motion-Generation.git .local/ldn/source
+git -c core.autocrlf=false clone https://github.com/shurandaa/Layered-Director-Notes-for-Facial-Motion-Generation.git .local/ldn/source
 .venv/Scripts/python -m pip install -r .local/ldn/source/requirements.txt --extra-index-url https://download.pytorch.org/whl/cu128
 .venv/Scripts/python -m pip install huggingface_hub
 .venv/Scripts/hf download Shuran11/Layered-Director-Notes-for-Facial-Motion-Generation --repo-type dataset --local-dir .local/ldn/data
 ```
 
 数据集完整下载较大；也可用 `hf download` 指定所需文件，包括 `checkpoints/strata_s0.pt`、`SHA256SUMS` 和样例数据。按照官方仓库说明检查哈希。权重由 PyTorch 反序列化，只使用可信来源。
+
+克隆时保留 LF：Windows Git 若将官方 JSON 常量转换为 CRLF，官方校准文件的内置哈希检查会失败。已有受影响的克隆可在该源码目录执行 `git -c core.autocrlf=false checkout -- strata/assets` 恢复原文件，再重试。
 
 创建本地 TOML 配置（路径可相对配置文件），不提交本机路径或资产：
 

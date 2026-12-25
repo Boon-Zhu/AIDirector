@@ -2,11 +2,9 @@
 
 使用 [AI Director Skill](skills/ai-director/SKILL.md) 从自由格式剧本编排单角色表演：提供本地剧本、目标角色、目标片段及配置，Agent 按 Skill 保留原文、编排和表达损失，并调用 CLI。剧本和生成产物应留在私有本地目录。
 
-完整有声流程、冻结实验计划及无需 LLM 或 TTS 的独立重放见 [表演说明](docs/perform.md)。三维演员校验、语音、强制对齐与渲染分别见 [演员说明](docs/actor.md)、[语音说明](docs/speech.md)、[对齐说明](docs/align.md) 和 [渲染说明](docs/render.md)。
+按[有声表演指南](docs/guides/perform.md)制作、冻结或重放表演。三组配对样本完成后，按[匿名评审指南](docs/guides/review.md)导出评审材料，单独保存揭盲映射。
 
-六个配对样本完成后，按[匿名评审说明](docs/review.md)导出可发送的评审材料，并单独保存揭盲映射。
-
-[首轮实验报告](docs/experiment-01.md)记录了三组配对、人工反馈与结论边界。报告含揭盲信息，请在匿名评审后阅读。
+在[文档导航](docs/README.md)中按任务查找各阶段操作指南、架构决策、协作规则和揭盲后的实验复盘。
 
 ## LDN 推理（Windows、Python 3.12）
 

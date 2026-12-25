@@ -1,0 +1,29 @@
+# 文档导航
+
+首次搭建环境，从[项目 README](../README.md) 的 LDN 安装步骤开始。核对剧本、表演时间和评审术语时查[术语表](../GLOSSARY.md)。
+
+## 制作与排查
+
+按任务选择操作指南。修改实现时，同时查阅右栏的架构决策记录（ADR）。
+
+| 要做的事 | 操作指南 | 相关决策 |
+| --- | --- | --- |
+| 从原始剧本编排表演，调用 CLI | [AI Director Skill](../skills/ai-director/SKILL.md) · [有声表演](guides/perform.md) | [0001 Agent、Skill 与 CLI 的分工](adr/0001-agent-cli-boundary.md) |
+| 接入三维演员，验证形态键和场景 | [三维演员校验](guides/actor.md) | [0002 Windows 运行环境隔离](adr/0002-isolate-windows-runtimes.md) |
+| 启动 GPT-SoVITS，生成并核听 WAV | [本地语音合成](guides/speech.md) | [0002 Windows 运行环境隔离](adr/0002-isolate-windows-runtimes.md) |
+| 确定字级时间戳，合入戏剧停顿 | [中文语音强制对齐](guides/align.md) | [0003 表演时间轴](adr/0003-speech-timing.md) |
+| 冻结实验计划、恢复批次或独立重放 | [制作与重放](guides/perform.md) | [0004 冻结实验计划](adr/0004-freeze-performance-plan.md) |
+| 渲染成片，定位异常帧或比较修正版 | [Blender 渲染](guides/render.md) · [运动诊断与局部预览](guides/diagnose.md) | [0002 Windows 运行环境隔离](adr/0002-isolate-windows-runtimes.md) |
+| 生成配对样本，导出匿名评审包 | [配对制作](guides/perform.md) · [匿名评审](guides/review.md) | [0005 配对实验](adr/0005-paired-director-notes.md) |
+
+## 仓库协作
+
+- 变更术语或遇到架构决策冲突时，遵循[领域文档规则](agents/domain.md)。
+- 创建、认领、关联或关闭 Issue 时查[任务管理](agents/issue-tracker.md)。设置或调整标签时查[任务分类](agents/triage-labels.md)。
+
+## 首轮实验与复盘
+
+**以下两份文档含揭盲信息，不得放入匿名评审包。**
+
+- 回顾实验范围、人工反馈和结论边界时，对照 [Spec #1](https://github.com/Boon-Zhu/AIDirector/issues/1) 与[首轮实验报告](experiments/experiment-01.md)。
+- 排查抽动、换演员或调整平滑时，先读[运动复盘](experiments/motion-retrospective.md)和[渲染说明](guides/render.md)。对照同一帧的原始运动、修正曲线与实际骨骼或网格，用同一份输入核对改动是否保留有意的快速动作。

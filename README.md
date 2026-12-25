@@ -1,6 +1,6 @@
 # AI Director
 
-三维演员校验、语音、强制对齐与渲染分别见 [演员说明](docs/actor.md)、[语音说明](docs/speech.md)、[对齐说明](docs/align.md) 和 [渲染说明](docs/render.md)。
+完整有声流程见 [表演说明](docs/perform.md)。三维演员校验、语音、强制对齐与渲染分别见 [演员说明](docs/actor.md)、[语音说明](docs/speech.md)、[对齐说明](docs/align.md) 和 [渲染说明](docs/render.md)。
 
 ## LDN 推理（Windows、Python 3.12）
 

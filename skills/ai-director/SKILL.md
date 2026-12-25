@@ -24,6 +24,9 @@ description: 将用户提供的自由格式中文剧本编排为指定单角色�
    python -m aidirector perform finish --out <输出目录> --notes <notes.json> --actor-asset <演员.vrm> --document <编排剧本.md> --document <表达损失.md> --seed 17
    ```
 
-   第一条调用官方语法校验并检查时间轴帧数；失败则修改 notes 并重新校验。第二条冻结计划并执行 LDN、Blender 和音视频合成。检查 JSON、日志、`plan.json`、`motion.npz`、`performance.mp4`；播放成片核对声音、时长与画面，报告实际观察。命令失败按 `stage` 和输出目录日志定位；当前流程不支持恢复，保留失败目录，用新目录重新运行。独立重放使用 `perform replay --plan <计划目录>/plan.json --seed 17 --out <新目录>`，会验证冻结输入并重新生成运动，不调用 LLM 或 TTS。真实推理、渲染和人工听看未完成时不得声称已验证。
+   第一条调用官方语法校验并检查时间轴帧数；失败则修改 notes 并重新校验。第二条冻结计划并执行 LDN、Blender 和音视频合成。检查 JSON、日志、`plan.json`、`motion.npz`、`performance.mp4`；播放成片核对声音、时长与画面，报告实际观察。命令失败按 `stage` 和输出目录日志定位；单次表演流程不支持恢复，保留失败目录，用新目录重新运行。独立重放使用 `perform replay --plan <计划目录>/plan.json --seed 17 --out <新目录>`，会验证冻结输入并重新生成运动，不调用 LLM 或 TTS。真实推理、渲染和人工听看未完成时不得声称已验证。
 
-使用 `python -m aidirector perform pairs --plan <计划目录>/plan.json --out <新目录>` 生成三对有声表演，保留全部样本和生成记录。输出包含分组与种子，须与匿名评审材料分开保管；匿名评审包尚需单独制作。向用户交接私有产物路径、命令、核验结果、表达损失和未验证项。
+使用 `python -m aidirector perform pairs --plan <计划目录>/plan.json --out <新目录>` 生成三对有声表演，保留全部样本和生成记录。输出包含分组与种子，须与匿名评审材料分开保管；按 `docs/review.md` 准备匿名评审包后暂停，交给真人完成首次评价；不得代填评价或提前揭盲。向用户交接私有产物路径、命令、核验结果、表达损失和未验证项。
+
+
+配对批次中断后，使用 `python -m aidirector perform status --out <配对目录>` 读取 JSON；检查冻结输入和各样本状态。`python -m aidirector perform resume --out <配对目录>` 保留历史并重做未完成或哈希无效的样本，跳过已验证样本，不重新合成声音。只重新渲染一个样本（复用已验证运动）可使用 `python -m aidirector perform rerender --out <配对目录> --seed <种子> --condition <baseline或directed>`。一次只运行一个操作进程；Windows 中断后确认该批次没有残余 Blender 或写入进程再恢复；输入变化时使用新计划和目录，不修改原实验。具体安装、配置、状态含义及限制见 `docs/perform.md`。不要向评审人泄露批次状态中的分组、种子或历史目录。

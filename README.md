@@ -1,5 +1,7 @@
 # AI Director
 
+使用 [AI Director Skill](skills/ai-director/SKILL.md) 从自由格式剧本编排单角色表演：提供本地剧本、目标角色、目标片段及配置，Agent 按 Skill 保留原文、编排和表达损失，并调用 CLI。剧本和生成产物应留在私有本地目录。
+
 完整有声流程见 [表演说明](docs/perform.md)。三维演员校验、语音、强制对齐与渲染分别见 [演员说明](docs/actor.md)、[语音说明](docs/speech.md)、[对齐说明](docs/align.md) 和 [渲染说明](docs/render.md)。
 
 ## LDN 推理（Windows、Python 3.12）

@@ -11,6 +11,43 @@ import tomllib
 from pathlib import Path
 
 
+def load_motion(names_path, motion_path):
+    import numpy as np
+    names_info = json.loads(Path(names_path).read_text(encoding='utf-8'))
+    with np.load(motion_path, allow_pickle=False) as data:
+        return validate_motion(names_info, data['x'])
+
+
+def validate_motion(names_info, motion):
+    import numpy as np
+    names = names_info['names']
+    if (not isinstance(names, list) or len(names) != 52 or names[0] != '_neutral'
+            or not all(isinstance(n, str) and n for n in names)
+            or len(set(names)) != 52 or names_info['hz'] != 30):
+        raise ValueError('expected 52 unique names beginning with _neutral at 30 FPS')
+    motion = np.asarray(motion)
+    if (motion.dtype.kind not in 'iuf' or motion.ndim != 2 or motion.shape[1] != 63
+            or not len(motion) or not np.isfinite(motion).all()):
+        raise ValueError('motion x must be nonempty finite (frames, 63)')
+    motion = motion.astype(float)
+    return names, motion
+
+
+def render_video(config, output, payload):
+    first, last = payload.get('preview', {}).get('range', [0, len(payload['motion']) - 1])
+    (output / 'input.json').write_text(json.dumps(payload), encoding='utf-8')
+    command = [config['blender'], '-b', config['scene'], '--python-exit-code', '1', '--python', str(Path(__file__).with_name('render_blender.py')), '--', str(output)]
+    result = subprocess.run(command, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    (output / 'blender.log').write_text(result.stdout + result.stderr, encoding='utf-8')
+    if result.returncode:
+        raise ValueError(f'Blender failed; see {output / "blender.log"}')
+    video = output / 'performance.mp4'
+    result = subprocess.run([config['ffmpeg'], '-y', '-framerate', '30', '-start_number', str(first + 1), '-i', str(output / 'frame-%06d.png'), '-frames:v', str(last - first + 1), '-c:v', 'mpeg4', '-q:v', '3', '-pix_fmt', 'yuv420p', str(video)], capture_output=True, text=True, encoding='utf-8', errors='replace')
+    if result.returncode or not video.is_file():
+        raise ValueError(f'ffmpeg failed: {result.stderr[-2000:]}')
+    return video
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--config', required=True)
@@ -23,20 +60,11 @@ def main(argv=None):
     p.add_argument('--smooth-brows', action='store_true', help='also smooth the five brow channels with --stabilize')
     a = p.parse_args(argv)
     try:
-        import numpy as np
         config = tomllib.loads(Path(a.config).read_text(encoding='utf-8'))['render']
         for key in ('blender', 'ffmpeg', 'scene'):
             if not Path(config[key]).is_file():
                 raise ValueError(f'render.{key} file not found: {config[key]}')
-        names_info = json.loads(Path(a.names).read_text(encoding='utf-8'))
-        names = names_info['names']
-        if len(names) != 52 or names[0] != '_neutral' or len(set(names)) != 52 or names_info['hz'] != 30:
-            raise ValueError('expected 52 unique names beginning with _neutral at 30 FPS')
-        with np.load(a.motion, allow_pickle=False) as data:
-            motion = data['x']
-            if motion.ndim != 2 or motion.shape[1] != 63 or not len(motion) or not np.isfinite(motion).all():
-                raise ValueError('motion x must be nonempty finite (frames, 63)')
-            motion = motion.astype(float)
+        names, motion = load_motion(a.names, a.motion)
         if a.smooth_brows and not a.stabilize:
             raise ValueError('--smooth-brows requires --stabilize')
         if a.stabilize and not a.visemes:
@@ -72,16 +100,7 @@ def main(argv=None):
             if a.smooth_brows:
                 payload['finish'] = 'vrm-v3'
             payload['cuda'] = config.get('cuda', False)
-        (output / 'input.json').write_text(json.dumps(payload), encoding='utf-8')
-        command = [config['blender'], '-b', config['scene'], '--python-exit-code', '1', '--python', str(Path(__file__).with_name('render_blender.py')), '--', str(output)]
-        result = subprocess.run(command, capture_output=True, text=True, encoding='utf-8', errors='replace')
-        (output / 'blender.log').write_text(result.stdout + result.stderr, encoding='utf-8')
-        if result.returncode:
-            raise ValueError(f'Blender failed; see {output / "blender.log"}')
-        video = output / 'performance.mp4'
-        result = subprocess.run([config['ffmpeg'], '-y', '-framerate', '30', '-i', str(output / 'frame-%06d.png'), '-frames:v', str(len(motion)), '-c:v', 'mpeg4', '-q:v', '3', '-pix_fmt', 'yuv420p', str(video)], capture_output=True, text=True, encoding='utf-8', errors='replace')
-        if result.returncode or not video.is_file():
-            raise ValueError(f'ffmpeg failed: {result.stderr[-2000:]}')
+        video = render_video(config, output, payload)
         print(json.dumps({'status': 'ok', 'frames': len(motion), 'fps': 30, 'video': str(video), 'scene': str(output / 'performance.blend'), 'report': str(output / 'report.json')}, ensure_ascii=False))
         return 0
     except (wave.Error, EOFError, OSError, ValueError, KeyError, ImportError, zipfile.BadZipFile, json.JSONDecodeError) as exc:

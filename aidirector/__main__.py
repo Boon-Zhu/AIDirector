@@ -5,7 +5,7 @@ import sys
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
-    commands = ('ldn', 'actor', 'speech', 'align', 'render', 'perform', 'review')
+    commands = ('ldn', 'actor', 'speech', 'align', 'render', 'perform', 'review', 'diagnose')
     if argv and argv[0] in ('-h', '--help'):
         print('usage: python -m aidirector {' + ','.join(commands) + '} ...\n\nCommands: ' + ', '.join(commands) + '. Use COMMAND --help for details.')
         return 0

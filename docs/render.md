@@ -1,5 +1,7 @@
 # LDN 运动渲染
 
+检查原始 NPZ、比较已有修正版或只渲染一小段，见[运动诊断与局部预览](diagnose.md)。
+
 将 #3 演员校验的 `actor-scene.blend` 和 #2 的 `(T, 63)` LDN 结果交给 Blender 后台渲染。输出无声；该阶段没有合成、对齐或后期美术增强。需要项目 Python 环境中的 NumPy、独立 Blender 与 FFmpeg。
 
 在本地建立 TOML，所有路径按运行时工作目录解析：

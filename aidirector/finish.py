@@ -57,12 +57,12 @@ def _low_pass(values, sigma):
                      for col in padded.T], axis=1)
 
 
-def _rotation_axes(axes):
+def rotation_axes(axes):
     # Project the two 6D columns back onto an orthonormal camera basis.
     def unit(v):
         norm = np.linalg.norm(v, axis=1, keepdims=True)
         if np.any(norm < 1e-8):
-            raise ValueError('cannot stabilize a degenerate head rotation')
+            raise ValueError(f'degenerate head rotation at frame {np.flatnonzero(norm < 1e-8)[0]}')
         return v / norm
 
     x = unit(axes[:, :3])
@@ -87,6 +87,6 @@ def stabilize_motion(motion, names, *, smooth_brows=False):
         brows = [names.index(name) for name in (
             'browDownLeft', 'browDownRight', 'browInnerUp', 'browOuterUpLeft', 'browOuterUpRight')]
         result[:, brows] = _low_pass(result[:, brows], 2.1)
-    axes = _rotation_axes(result[:, 55:61])
-    result[:, 55:61] = _rotation_axes(_low_pass(axes, 3.5))
+    axes = rotation_axes(result[:, 55:61])
+    result[:, 55:61] = rotation_axes(_low_pass(axes, 3.5))
     return result

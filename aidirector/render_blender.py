@@ -123,7 +123,22 @@ if payload.get('finish'):
     if neck_share:
         report['neck_share'] = neck_share
     report.update(finish=payload['finish'], diffuse_materials=converted)
+if 'preview' in payload:
+    report.update(preview=payload['preview'], rendered_frames=payload['preview']['range'][1]
+                  - payload['preview']['range'][0] + 1, projection_size=[scene.render.resolution_x,
+                                                                         scene.render.resolution_y])
 (out / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
-bpy.ops.wm.save_as_mainfile(filepath=str(out / 'performance.blend'))
+if 'preview' in payload:
+    first, last = payload['preview']['range']
+    scene.frame_start, scene.frame_end = first + 1, last + 1
+    scene.render.resolution_percentage = 50
+else:
+    bpy.ops.wm.save_as_mainfile(filepath=str(out / 'performance.blend'))
 scene.render.filepath = str(out / 'frame-######.png')
 bpy.ops.render.render(animation=True)
+
+if 'preview' in payload:
+    import runpy
+    measure = runpy.run_path(str(Path(__file__).with_name('projection_blender.py')))['measure']
+    rows = measure(scene, face, armature, head, eyes, names, payload['preview'])
+    (out / 'projection.json').write_text(json.dumps(rows, allow_nan=False), encoding='utf-8')

@@ -10,7 +10,9 @@ from pathlib import Path
 
 
 def write(path, data):
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    temp = path.with_name(path.name + '.tmp')
+    temp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    temp.replace(path)
 
 
 def invoke(root, stage, command):
@@ -105,13 +107,105 @@ def verify(root):
     return plan
 
 
-def execute(root, inputs, config, seed, condition='directed'):
-    invoke(root, 'ldn', [sys.executable, '-m', 'aidirector', 'ldn', 'generate', '--config', config['ldn_config'], '--checkpoint', config['checkpoint'], '--notes', str(inputs / 'notes.json'), '--script', str(inputs / 'timeline.script.json'), '--out', str(root / 'motion.npz'), '--seed', str(seed), '--condition', condition])
+def execute(root, inputs, config, seed, condition='directed', reuse_motion=False):
+    if not reuse_motion:
+        write(root / 'stage.json', {'stage': 'ldn'})
+        invoke(root, 'ldn', [sys.executable, '-m', 'aidirector', 'ldn', 'generate', '--config', config['ldn_config'], '--checkpoint', config['checkpoint'], '--notes', str(inputs / 'notes.json'), '--script', str(inputs / 'timeline.script.json'), '--out', str(root / 'motion.npz'), '--seed', str(seed), '--condition', condition])
+    write(root / 'stage.json', {'stage': 'render'})
     invoke(root, 'render', [sys.executable, '-m', 'aidirector', 'render', '--config', config['render_config'], '--motion', str(root / 'motion.npz'), '--names', config['names'], '--out', str(root / 'render')])
     timeline = json.loads((inputs / 'timeline.json').read_text(encoding='utf-8'))
     video = root / 'performance.mp4'
+    write(root / 'stage.json', {'stage': 'mux'})
     invoke(root, 'mux', [config['ffmpeg'], '-n', '-i', str(root / 'render' / 'performance.mp4'), '-i', str(inputs / 'timeline.wav'), '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-t', str(timeline['n_frames'] / 30), str(video)])
     return video
+
+
+def load_pairs(root):
+    manifest = json.loads((root / 'pairs.json').read_text(encoding='utf-8'))
+    plan_path = Path(manifest['plan']).resolve()
+    if plan_path.name != 'plan.json' or digest(plan_path) != manifest['plan_sha256']:
+        raise ValueError('frozen plan changed')
+    plan = verify(plan_path.parent)
+    allowed = {(seed, condition) for seed in plan['seeds'] for condition in ('baseline', 'directed')}
+    seen = set()
+    for record in manifest['samples']:
+        key = (record['seed'], record['condition'])
+        if key not in allowed or key in seen or record['directory'] != f'{key[1]}-{key[0]}':
+            raise ValueError('invalid sample record')
+        seen.add(key)
+    return manifest, plan, plan_path.parent
+
+
+def sample_valid(root, record):
+    try:
+        sample = root / record['directory']
+        return (digest(sample / 'motion.npz') == record['motion_sha256'] and
+                digest(sample / 'performance.mp4') == record['video_sha256'])
+    except (OSError, KeyError):
+        return False
+
+
+def pair_status(root, manifest, plan):
+    records = {(r['seed'], r['condition']): r for r in manifest['samples']}
+    samples = []
+    for seed in plan['seeds']:
+        for condition in ('baseline', 'directed'):
+            name = f'{condition}-{seed}'
+            record = records.get((seed, condition))
+            directory = root / name
+            state = 'complete' if record and sample_valid(root, record) else ('invalid' if record else ('interrupted' if directory.exists() else 'pending'))
+            stage = 'complete' if state == 'complete' else 'pending'
+            if state != 'complete' and directory.exists() and (directory / 'stage.json').is_file():
+                stage = json.loads((directory / 'stage.json').read_text(encoding='utf-8'))['stage']
+            samples.append({'seed': seed, 'condition': condition, 'directory': name, 'status': state, 'stage': stage})
+    return samples
+
+
+def archive_sample(root, name):
+    source = root / name
+    if source.exists():
+        history = root / 'history'
+        history.mkdir(exist_ok=True)
+        index = 1
+        while (history / f'{name}-{index}').exists():
+            index += 1
+        archived = history / f'{name}-{index}'
+        source.rename(archived)
+        return archived
+
+
+def resume_pairs(root, selected=None):
+    manifest, plan, inputs = load_pairs(root)
+    states = pair_status(root, manifest, plan)
+    if selected and selected not in {(s['seed'], s['condition']) for s in states}:
+        raise ValueError('sample is not in frozen plan')
+    for sample in states:
+        key = (sample['seed'], sample['condition'])
+        if selected and key != selected:
+            continue
+        if not selected and sample['status'] == 'complete':
+            continue
+        name = sample['directory']
+        record = next((r for r in manifest['samples'] if (r['seed'], r['condition']) == key), None)
+        if selected:
+            try:
+                motion_valid = record is not None and digest(root / name / 'motion.npz') == record['motion_sha256']
+            except OSError:
+                motion_valid = False
+            if not motion_valid:
+                raise ValueError('sample motion is missing or does not match its recorded hash')
+        archived = archive_sample(root, name)
+        manifest['samples'] = [r for r in manifest['samples'] if (r['seed'], r['condition']) != key]
+        write(root / 'pairs.json', manifest)
+        target = root / name
+        target.mkdir()
+        if selected:
+            shutil.copy2(archived / 'motion.npz', target / 'motion.npz')
+        video = execute(target, inputs, plan['config'], *key, reuse_motion=bool(selected))
+        manifest['samples'].append({'seed': key[0], 'condition': key[1], 'directory': name,
+                                    'motion_sha256': digest(target / 'motion.npz'), 'video_sha256': digest(video)})
+        write(root / 'pairs.json', manifest)
+    return pair_status(root, manifest, plan)
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
@@ -150,10 +244,26 @@ def main(argv=None):
     p = sub.add_parser('pairs')
     p.add_argument('--plan', required=True)
     p.add_argument('--out', required=True)
+    for name in ('status', 'resume', 'rerender'):
+        p = sub.add_parser(name)
+        p.add_argument('--out', required=True)
+        if name == 'rerender':
+            p.add_argument('--seed', type=int, required=True)
+            p.add_argument('--condition', choices=('baseline', 'directed'), required=True)
     args = parser.parse_args(argv)
     stage = 'configuration'
     try:
         root = Path(args.out).resolve()
+        if args.command in ('status', 'resume', 'rerender'):
+            stage = args.command
+            if args.command == 'status':
+                manifest, plan, _ = load_pairs(root)
+                samples = pair_status(root, manifest, plan)
+            else:
+                selected = (args.seed, args.condition) if args.command == 'rerender' else None
+                samples = resume_pairs(root, selected)
+            print(json.dumps({'status': 'ok', 'stage': args.command, 'samples': samples}, ensure_ascii=False))
+            return 0
         if args.command == 'pairs':
             stage = 'verify'
             inputs = Path(args.plan).resolve().parent

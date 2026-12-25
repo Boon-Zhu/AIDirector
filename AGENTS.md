@@ -1,16 +1,16 @@
 # AI Director
 
-AI Director 从中文剧本生成单角色三维表演。首轮要验证 Layered Director Notes（LDN）的能力，尤其是同一段语音和停顿下，加入导演指令能否让观众看懂角色开口前的反应。
+AI Director 从中文剧本生成单角色三维表演。Layered Director Notes（LDN）把导演指令和定时台词转成运动数据。AI Director 还要把这些运动转成观众能读懂的表演，包括处理时间连续性、适配三维演员、协调骨骼和呈现画面。
 
-##  开发环境
----
-GitHub 相关操作使用 Github CLI。
+## 开发环境
+
+GitHub 相关操作使用 GitHub CLI。
 
 ## 开始工作
 
 1. 先读 [GLOSSARY.md](GLOSSARY.md)，再按下表查阅相关 ADR。变更术语或遇到决策冲突时，遵循[领域文档规则](docs/agents/domain.md)。
-2. [Spec #1](https://github.com/Boon-Zhu/AIDirector/issues/1) 定义 MVP 范围和整体验收标准。处理子任务时，先读正文、评论和 GitHub 原生阻塞关系。引用任务用 GitHub 的 `#编号`，标题中的 `MVP NN` 是规划序号，两者可能不同。
-3. 用户未指定任务时，从尚未完成、阻塞已解除的子任务中选择。首个里程碑优先做 [#2 LDN 推理](https://github.com/Boon-Zhu/AIDirector/issues/2) 和 [#3 三维演员校验](https://github.com/Boon-Zhu/AIDirector/issues/3)，两者可独立开展。完成后优先做 [#4 首段动画](https://github.com/Boon-Zhu/AIDirector/issues/4)，无需等待语音或 Agent 编排。
+2. 处理 GitHub 任务前，先读正文、评论和原生阻塞关系。引用任务用 GitHub 的 `#编号`，标题中的 `MVP NN` 是规划序号。用户未指定任务时，从开放、可执行且阻塞已解除的任务中选择，优先 P0。
+3. 回顾首轮范围时查阅 [Spec #1](https://github.com/Boon-Zhu/AIDirector/issues/1) 和[实验报告](docs/experiment-01.md)。报告和[运动复盘](docs/motion-retrospective.md)含揭盲信息，不要放进匿名评审包。
 
 创建、认领、关联或关闭 GitHub Issue 时查阅[任务管理](docs/agents/issue-tracker.md)。设置或调整标签时使用[任务分类](docs/agents/triage-labels.md)。
 
@@ -24,12 +24,15 @@ GitHub 相关操作使用 Github CLI。
 | [恢复与重放](docs/adr/0004-freeze-performance-plan.md) | 生成运动前冻结实验计划。恢复时只复用输入匹配且已验证的结果。重放使用保存的编排和音频，无需再次调用 LLM 或 TTS。 |
 | [配对实验](docs/adr/0005-paired-director-notes.md) | 基线组与导演组只切换导演指令条件。保留所有原始输出，额外的美术修正单独导出。 |
 
-首版聚焦一位三维演员的面部、头部和视线，固定身体与头肩近景。先直接接入 LDN。模型训练、通用模型接口、多角色表演和自动运镜留待首轮评审后再决定。
+当前聚焦一位三维演员的面部、头部和视线，固定头肩近景。头颈可分摊旋转，肩膀和躯干保持固定。身体移动留给独立模块。继续直接使用 LDN。
+
+排查抽动、换演员或调整平滑时，先看[运动复盘](docs/motion-retrospective.md)和[渲染说明](docs/render.md)。对照同一帧的原始运动、修正曲线与实际骨骼或网格。用同一份输入核对改动是否保留有意的快速动作。
 
 本仓库公开。本机绝对路径集中在本地配置，剧本原文、参考音频、模型权重和角色资产通过本地引用提供。提交变更或发布 Issue 前检查是否夹带本地配置、素材或生成产物。
 
 ## 验收与交接
 
 - 按当前子任务的验收条目检查 CLI 的外部行为和实际产物。交接时写明运行过的命令、验证结果、未验证项及原因。区分模拟测试与真实模型推理、Blender 渲染。
+- 分别评价原始运动对导演指令的响应和观众从成片读出的反应。注明评价对应的版本，不把后处理的改善归给模型。
 - 首轮实验使用三个配对种子，共六个表演样本。每个样本导出背景字幕卡版和纯表演版，共十二个视频。首次评价前，匿名评审包与揭盲映射分开保存。
 - 由人类记录首次评价，Agent 负责准备材料、揭盲后对照编排与成片并整理报告。工程验收关注流程可重放、样本完整和评价可追溯，模型表现不佳也应如实记录。

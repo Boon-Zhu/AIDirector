@@ -1,0 +1,13 @@
+# 匿名评审包
+
+在配对样本全部完成后，准备一个仅包含其他角色背景质疑的 UTF-8 文本文件。不要包含表演设计、目标角色的回答或任何分组信息。指定支持中文的字体文件（例如 Windows 微软雅黑）；FFmpeg 使用冻结计划中记录的路径。
+
+```powershell
+python -m aidirector review --pairs path/to/pairs.json --background path/to/background.txt --font C:/Windows/Fonts/msyh.ttc --out path/to/review --private path/to/private
+```
+
+两个输出目录必须不存在、互不包含。命令核对冻结计划及六个视频和运动文件的 SHA-256，随机排列六个样本并以匿名编号导出。`review` 是可整体交付评审人的目录：Markdown 表单引用同目录视频，提供空白评分、心理活动、偏好和缺陷记录。纯表演版复制原音视频流，背景卡版在开始插入四秒静默卡片，并重新编码；原始产物保持不变。评审人复制表格另存首次记录并交还组织者，揭盲前保留原件。
+
+`private/mapping.json` 包含条件、种子、原视频和运动文件及冻结计划路径，只能由组织者保管；不要与评审包一起发送。首次人工评价完成后，凭编号查阅该文件以恢复样本及输入。此命令不进行人工评价，也不自动揭盲。更换输入时须使用新的输出目录并重新评审，勿混用映射。
+
+运行 `python -m unittest discover -s tests -p test_review.py`。为执行合成媒体的 CLI 集成测试，设置 `AIDIRECTOR_REVIEW_TEST_FFMPEG` 和 `AIDIRECTOR_REVIEW_TEST_FONT`；未设置时该测试跳过。此测试不代表真实模型推理或人工评审。

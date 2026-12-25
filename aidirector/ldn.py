@@ -15,14 +15,31 @@ def main(argv=None):
         generate.add_argument("--" + flag, required=True)
     generate.add_argument("--seed", type=int, default=0)
     generate.add_argument("--device", default="cuda")
+    validate = sub.add_parser("validate")
+    for flag in ("source", "notes", "timeline"):
+        validate.add_argument("--" + flag, required=True)
     args = parser.parse_args(argv)
     try:
-        result = run(args)
+        result = validate_notes(args) if args.command == "validate" else run(args)
         print(json.dumps(result, ensure_ascii=False))
         return 0
     except Exception as exc:
         print(json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False))
         return 1
+
+
+def validate_notes(args):
+    source = Path(args.source).resolve()
+    if not (source / "strata" / "notes.py").is_file():
+        raise FileNotFoundError(f"LDN source not found: {source}")
+    sys.path.insert(0, str(source))
+    from strata import notes as official_notes
+    track = json.loads(Path(args.notes).read_text(encoding="utf-8"))
+    timeline = json.loads(Path(args.timeline).read_text(encoding="utf-8"))
+    if timeline.get("hz") != 30 or track.get("hz") != 30 or track.get("n_frames") != timeline.get("n_frames"):
+        raise ValueError("notes must match aligned timeline at 30 FPS")
+    official_notes.validate_track(track)
+    return {"status": "ok", "notes": str(Path(args.notes).resolve()), "n_frames": track["n_frames"]}
 
 
 def run(args):

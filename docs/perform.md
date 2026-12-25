@@ -22,10 +22,13 @@ ffmpeg = 'tools/ffmpeg.exe'
 ```powershell
 python -m aidirector perform prepare --config <本地配置.toml> --text '好，我知道了。' --before 30 --after 30 --out <新目录>
 # 检查 timeline.json、timeline.script.json 和 timeline.wav，按照 LDN 格式编写 notes.json。
+python -m aidirector ldn validate --source <LDN源码目录> --timeline <目录>/timeline.json --notes <notes.json>
 python -m aidirector perform finish --out <目录> --notes <notes.json> --seed 17
 ```
 
 停顿单位为 30 FPS 整帧，声音不会被拉伸。notes 的 `hz` 必须为 30，`n_frames` 必须与 `timeline.json` 一致；其他内容须符合官方 LDN 格式。生成运动前保存 notes、种子、实际音频、时间轴及输入哈希到 `plan.json`。如果已知道对齐后的准确总帧数，也可使用 `perform run --config ... --text ... --before 30 --after 30 --out ... --notes ... --seed 17` 一次运行。每次使用新目录，避免覆盖原始结果。
+
+`ldn validate` 调用本地官方源码的 `validate_track` 并检查时间轴帧数，输出 JSON；它检查语法，不保证 header 的中性值适合角色或生成结果符合表演意图。
 
 成功输出 JSON 包含 `performance.mp4` 和计划路径；每个阶段的 stdout/stderr 日志及原始产物保留在输出目录，失败 JSON 的 `stage` 标识故障阶段。`timeline.wav` 含台词前后静默，FFmpeg 合成时从零时刻与 30 FPS 视频对齐，不加入音乐。`render/` 保留无声视频、逐帧图片与 Blender 场景。对齐失败不会继续生成运动；合成与对齐仍须人工听辨和核对，模型返回成功并不保证内容或时间准确。
 

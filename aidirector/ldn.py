@@ -19,14 +19,36 @@ def main(argv=None):
     validate = sub.add_parser("validate")
     for flag in ("source", "notes", "timeline"):
         validate.add_argument("--" + flag, required=True)
+    visemes = sub.add_parser("visemes", help="export the aligned LDN mouth cues for finishing")
+    for flag in ("source", "timeline", "out"):
+        visemes.add_argument("--" + flag, required=True)
     args = parser.parse_args(argv)
     try:
-        result = validate_notes(args) if args.command == "validate" else run(args)
+        result = {"validate": validate_notes, "visemes": export_visemes, "generate": run}[args.command](args)
         print(json.dumps(result, ensure_ascii=False))
         return 0
     except Exception as exc:
         print(json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False))
         return 1
+
+
+def export_visemes(args):
+    source = Path(args.source).resolve()
+    if not (source / "strata" / "script.py").is_file():
+        raise FileNotFoundError(f"LDN source not found: {source}")
+    timeline = json.loads(Path(args.timeline).read_text(encoding="utf-8"))
+    track = timeline["script"]
+    frames = timeline["n_frames"]
+    if timeline.get("status") != "ok" or timeline["hz"] != 30 or frames <= 0 or not track["words"]:
+        raise ValueError("expected an aligned 30 FPS timeline and timed words")
+    sys.path.insert(0, str(source))
+    from strata import script
+    ids = script.viseme_features(track, frames)["viseme"]
+    out = Path(args.out).resolve()
+    labels = [script.VISEMES[i] for i in ids]
+    with out.open("x", encoding="utf-8") as stream:
+        json.dump(labels, stream)
+    return {"status": "ok", "frames": frames, "output": str(out)}
 
 
 def validate_notes(args):

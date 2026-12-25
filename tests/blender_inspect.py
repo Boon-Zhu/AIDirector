@@ -30,5 +30,9 @@ for frame in range(scene.frame_start, scene.frame_end + 1):
     camera_rotation = camera.matrix_world.to_3x3().normalized()
     relative = camera_rotation.inverted() @ world_rotation @ baseline.inverted() @ camera_rotation
     rotated_right = relative @ Vector((1, 0, 0))
-    frames.append({'rotated_right': list(rotated_right), 'jaw': face.data.shape_keys.key_blocks['jawOpen'].value, 'head': list(head_pos), 'iris': list(iris), 'rotation': list(head.rotation_quaternion)})
+    frames.append({'neck_angle': head.parent.matrix_basis.to_quaternion().angle,
+                   'shoulder': list(armature.pose.bones['J_Bip_L_Shoulder'].head),
+                   'head_angle': (world_rotation @ head.bone.matrix_local.to_3x3().inverted()
+                                  @ armature.matrix_world.to_3x3().normalized().inverted()).to_quaternion().angle,
+                   'rotated_right': list(rotated_right), 'jaw': face.data.shape_keys.key_blocks['jawOpen'].value, 'head': list(head_pos), 'iris': list(iris), 'rotation': list(head.rotation_quaternion)})
 print('INSPECT_JSON=' + json.dumps({'frames': frames, 'fps': scene.render.fps, 'end': scene.frame_end}))

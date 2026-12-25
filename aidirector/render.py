@@ -1,6 +1,7 @@
 """Render an LDN motion through an independently installed Blender."""
 import argparse
 import hashlib
+import wave
 import zipfile
 import json
 import math
@@ -16,6 +17,10 @@ def main(argv=None):
     p.add_argument('--motion', required=True)
     p.add_argument('--names', required=True)
     p.add_argument('--out', required=True)
+    p.add_argument('--visemes', help='enable actor finishing using a JSON array of LDN viseme names')
+    p.add_argument('--audio', help='mono PCM16 timeline for actor finishing')
+    p.add_argument('--stabilize', action='store_true', help='smooth eyes and share rotation with the neck')
+    p.add_argument('--smooth-brows', action='store_true', help='also smooth the five brow channels with --stabilize')
     a = p.parse_args(argv)
     try:
         import numpy as np
@@ -31,7 +36,20 @@ def main(argv=None):
             motion = data['x']
             if motion.ndim != 2 or motion.shape[1] != 63 or not len(motion) or not np.isfinite(motion).all():
                 raise ValueError('motion x must be nonempty finite (frames, 63)')
-            motion = motion.astype(float).tolist()
+            motion = motion.astype(float)
+        if a.smooth_brows and not a.stabilize:
+            raise ValueError('--smooth-brows requires --stabilize')
+        if a.stabilize and not a.visemes:
+            raise ValueError('--stabilize requires --visemes and --audio')
+        if bool(a.visemes) != bool(a.audio):
+            raise ValueError('finishing requires both --visemes and --audio')
+        if a.visemes:
+            from aidirector.finish import finish_motion, stabilize_motion
+            visemes = json.loads(Path(a.visemes).read_text(encoding='utf-8'))
+            motion = finish_motion(motion, names, visemes, a.audio)
+            if a.stabilize:
+                motion = stabilize_motion(motion, names, smooth_brows=a.smooth_brows)
+        motion = motion.tolist()
         translation_scale = float(config['translation_scale'])
         gaze_scale = float(config['gaze_scale'])
         if not math.isfinite(translation_scale) or not math.isfinite(gaze_scale) or translation_scale <= 0 or gaze_scale <= 0:
@@ -45,6 +63,15 @@ def main(argv=None):
             raise ValueError('render.samples must be positive')
         hashes = {key: hashlib.sha256(Path(path).read_bytes()).hexdigest() for key, path in [('motion', a.motion), ('names', a.names), ('scene', config['scene'])]}
         payload = {'names': names, 'motion': motion, 'translation_scale': translation_scale, 'gaze_scale': gaze_scale, 'samples': samples, 'sha256': hashes}
+        if a.visemes:
+            hashes.update({k: hashlib.sha256(Path(v).read_bytes()).hexdigest()
+                           for k, v in [('visemes', a.visemes), ('audio', a.audio)]})
+            payload['finish'] = 'vrm-v2' if a.stabilize else 'vrm-v1'
+            if a.stabilize:
+                payload['neck_share'] = .28
+            if a.smooth_brows:
+                payload['finish'] = 'vrm-v3'
+            payload['cuda'] = config.get('cuda', False)
         (output / 'input.json').write_text(json.dumps(payload), encoding='utf-8')
         command = [config['blender'], '-b', config['scene'], '--python-exit-code', '1', '--python', str(Path(__file__).with_name('render_blender.py')), '--', str(output)]
         result = subprocess.run(command, capture_output=True, text=True, encoding='utf-8', errors='replace')
@@ -57,7 +84,7 @@ def main(argv=None):
             raise ValueError(f'ffmpeg failed: {result.stderr[-2000:]}')
         print(json.dumps({'status': 'ok', 'frames': len(motion), 'fps': 30, 'video': str(video), 'scene': str(output / 'performance.blend'), 'report': str(output / 'report.json')}, ensure_ascii=False))
         return 0
-    except (OSError, ValueError, KeyError, ImportError, zipfile.BadZipFile, json.JSONDecodeError) as exc:
+    except (wave.Error, EOFError, OSError, ValueError, KeyError, ImportError, zipfile.BadZipFile, json.JSONDecodeError) as exc:
         print(json.dumps({'status': 'error', 'error': str(exc)}, ensure_ascii=False))
         return 1
 

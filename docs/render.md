@@ -25,3 +25,37 @@ python -m aidirector render --config C:/path/to/render.toml --motion C:/path/to/
 视线顺序是 pitch、yaw：正值分别指画面上、画面右。使用该演员的双眼骨骼，乘 `gaze_scale` 后作为骨骼局部旋转；眼部形态键仍按原样映射。官方验证数据的视线单位是未标定的虹膜偏移代理，而非弧度；将其转换为骨骼旋转的比例是明确的演员适配参数，并非物理标定。报告记录两项比例、源通道、额外形态键、截断数与退化帧。可用已知姿势渲染核对方向，真实结果的视觉质量及输入坐标标定仍须人工检查。
 
 运行自动化检查：`python -m unittest discover -s tests`。设置 `AIDIRECTOR_RENDER_TEST_CONFIG` 和 `AIDIRECTOR_RENDER_TEST_NAMES` 才运行真实 Blender 已知姿势集成测试；未设置则跳过，不代表真实渲染通过。
+
+## 单独导出演员修正版
+
+使用同一次对齐生成的时间轴和单声道 PCM16 WAV。先在 LDN 环境导出逐帧视素名称，再通过项目环境的渲染命令使用。视素输出文件必须尚不存在。
+
+```powershell
+python -m aidirector ldn visemes --source C:/path/to/ldn --timeline timeline.json --out visemes.json
+python -m aidirector render --config render.toml --motion motion.npz --names names.json --out finished --visemes visemes.json --audio timeline.wav
+```
+
+同时指定两个参数才启用 `vrm-v1`。不提供时保留原始 LDN 渲染。声音只用于调节张嘴幅度，渲染仍导出无声视频，后续合成沿用原音频。不能用这版衡量 LDN 原生口型精度。
+
+- 仅面向当前校验演员。把以 `_SKIN` 结尾的自发光皮肤换为贴图漫反射，调整双区域灯。原头发、服饰和眼睛保留原材质。建议在渲染配置中使用 `samples = 24` 或更高，修正版关闭逐帧降噪，可选 `cuda = true` 启用 Cycles CUDA。
+- 固定头骨平移，保留原始旋转和视线。固定躯干场景下牺牲了头部前后及左右移动。
+- 用 LDN 官方视素与每帧音量引导张嘴和圆唇，保留有限的原始下颌动作。双唇音回到中性口型，微笑和其他嘴部通道降幅。字内视素仍按 LDN 规则分配，并未测量逐音素边界。可能削弱刻意的嘴部表演。
+- 输入与报告保留音频、视素和原运动摘要。此模式仅用于独立修正版，原始配对样本、实验计划与匿名包保持不变。
+
+### 可选的眼部与头颈优化
+
+在上面的修正版渲染命令末尾加 `--stabilize` 可导出 `vrm-v2`。省略时沿用原修正版。请使用新输出目录，保留前一版供复看。
+
+```powershell
+python -m aidirector render --config render.toml --motion motion.npz --names names.json --out stabilized --visemes visemes.json --audio timeline.wav --stabilize
+```
+
+该模式面向当前 30 FPS 演员。输入和输出帧数相同。先在时间轴上做双向对称的高斯平滑，边界延用端点值。视线的标准差为 1.6 帧，眼周形态键 1.5 帧，眨眼 0.95 帧。眨眼保留 65% 各眼信号并混合 35% 双眼均值，减少单眼突变。可能削弱极短的眨眼、有意的单眼动作和快速扫视。
+
+头部先将 6D 列向量正交化，再以 3.5 帧标准差平滑并重新正交化。此法针对近景小角度运动，不适用于大角度翻转。若基向量退化则停止。颈骨用四元数球面插值承担 28% 目标旋转，头骨在各自的静止基底中应用剩余旋转。颈骨必须是头骨的直接父骨骼。头骨保持零局部平移，颈骨转动仍会带来少量自然的头部位置变化。肩膀、躯干和其他身体骨骼保持固定，不在这里实现身体移动。
+
+`report.json` 中的 `finish` 和 `neck_share` 可用于核对版本与颈骨分配。复看时检查眼皮是否仍能完整闭合、转头是否拖沓、短暂低头是否保留。帧间位移降低本身不能证明表演更自然。
+
+### 单独平滑眉毛
+
+在 `--stabilize` 后追加 `--smooth-brows`，另选输出目录，导出 `vrm-v3`。不加此参数可复现上一轮的头眼修正版。左右眉下压、左右眉尾上扬和眉心上扬各自做标准差为 2.1 帧的对称高斯平滑。持续的左右眉差异不做平均，短促的挑眉可能变弱。眼皮、视线、嘴部和头颈沿用 `vrm-v2`。复看时应同时检查眉毛抽动和有意皱眉的可读性。

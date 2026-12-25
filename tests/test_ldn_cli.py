@@ -8,6 +8,28 @@ from pathlib import Path
 
 
 class LdnCliTests(unittest.TestCase):
+    @unittest.skipUnless(os.getenv("AIDIRECTOR_LDN_SOURCE"), "requires LDN script features")
+    def test_export_visemes_uses_inclusive_word_frames_and_preserves_existing_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            timeline = Path(directory) / "timeline.json"
+            out = Path(directory) / "visemes.json"
+            word = {"w": "碰", "start_frame": 1, "end_frame": 7}
+            timeline.write_text(json.dumps({
+                "status": "ok", "hz": 30, "n_frames": 9,
+                "script": {"language": "zh", "words": [word], "marks": []},
+            }), encoding="utf-8")
+            command = [sys.executable, "-m", "aidirector", "ldn", "visemes",
+                       "--source", os.environ["AIDIRECTOR_LDN_SOURCE"],
+                       "--timeline", timeline, "--out", out]
+            result = json.loads(subprocess.check_output(command, text=True))
+            self.assertEqual(result["frames"], 9)
+            self.assertEqual(json.loads(out.read_text()),
+                             ["sil", "PP", "PP", "EE", "EE", "EE", "KK", "KK", "sil"])
+            out.write_text("keep")
+            repeated = subprocess.run(command, capture_output=True)
+            self.assertNotEqual(repeated.returncode, 0)
+            self.assertEqual(out.read_text(), "keep")
+
     def test_top_level_help_succeeds(self):
         result = subprocess.run([sys.executable, "-m", "aidirector", "--help"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0)

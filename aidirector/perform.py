@@ -205,5 +205,5 @@ def main(argv=None):
         print(json.dumps({'status': 'ok', 'stage': 'complete', 'video': str(video), 'plan': str(root / 'plan.json')}, ensure_ascii=False))
         return 0
     except Exception as exc:
-        print(json.dumps({'status': 'error', 'stage': stage, 'error': str(exc)}, ensure_ascii=False))
+        print(json.dumps({'status': 'error', 'stage': stage, 'error': str(exc)}))
         return 1

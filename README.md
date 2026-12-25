@@ -6,6 +6,8 @@
 
 六个配对样本完成后，按[匿名评审说明](docs/review.md)导出可发送的评审材料，并单独保存揭盲映射。
 
+[首轮实验报告](docs/experiment-01.md)记录了三组配对、人工反馈与结论边界。报告含揭盲信息，请在匿名评审后阅读。
+
 ## LDN 推理（Windows、Python 3.12）
 
 项目环境与 Blender、GPT-SoVITS 环境分开。安装 NVIDIA 驱动和 Python 3.12，创建项目 `.venv`。从 [LDN 官方仓库](https://github.com/shurandaa/Layered-Director-Notes-for-Facial-Motion-Generation) 获取源码，按其说明安装依赖及从官方数据集下载权重，并核对 `SHA256SUMS`。例如在 PowerShell 中：

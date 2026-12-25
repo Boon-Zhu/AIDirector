@@ -83,7 +83,13 @@ def main(argv=None):
         external = [Path(config[k]) for k in ('speech_config', 'ldn_config', 'checkpoint', 'render_config', 'names')]
         render_config = tomllib.loads(Path(config['render_config']).read_text(encoding='utf-8'))['render']
         external.append(Path(render_config['scene']))
-        write(root / 'plan.json', {'seed': args.seed, 'files_sha256': {x.name: hashlib.sha256(x.read_bytes()).hexdigest() for x in assets}, 'external_sha256': {str(x): hashlib.sha256(x.read_bytes()).hexdigest() for x in external}, 'config': config})
+        source = Path(config['ldn_source']) / 'strata'
+        source_hash = hashlib.sha256()
+        for file in sorted(source.rglob('*')):
+            if file.is_file() and file.suffix in ('.py', '.json'):
+                source_hash.update(file.relative_to(source.parent).as_posix().encode('utf-8') + b'\0')
+                source_hash.update(file.read_bytes())
+        write(root / 'plan.json', {'seed': args.seed, 'python': sys.version, 'ldn_source_sha256': source_hash.hexdigest(), 'files_sha256': {x.name: hashlib.sha256(x.read_bytes()).hexdigest() for x in assets}, 'external_sha256': {str(x): hashlib.sha256(x.read_bytes()).hexdigest() for x in external}, 'config': config})
         stage = 'ldn'
         invoke(root, stage, [sys.executable, '-m', 'aidirector', 'ldn', 'generate', '--config', config['ldn_config'], '--checkpoint', config['checkpoint'], '--notes', str(root / 'notes.json'), '--script', str(root / 'timeline.script.json'), '--out', str(root / 'motion.npz'), '--seed', str(args.seed)])
         stage = 'render'

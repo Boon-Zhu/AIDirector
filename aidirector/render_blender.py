@@ -71,7 +71,5 @@ scene.frame_set(1)
 report = {'frames': len(motion), 'fps': 30, 'input_sha256': payload['sha256'], 'shape_channels': names, 'neutral': 'index 0 is not a shape key', 'extra_shape_keys': [k.name for k in keys if k.name not in names], 'tongueOut': 'no source channel; set to zero', 'clamped_values': clamped, 'degenerate_rotation_frames': degenerate, 'translation_scale': payload['translation_scale'], 'gaze_scale': payload['gaze_scale']}
 (out / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
 bpy.ops.wm.save_as_mainfile(filepath=str(out / 'performance.blend'))
-for frame in range(1, len(motion) + 1):
-    scene.frame_set(frame)
-    scene.render.filepath = str(out / ('frame-%06d.png' % frame))
-    bpy.ops.render.render(write_still=True)
+scene.render.filepath = str(out / 'frame-######.png')
+bpy.ops.render.render(animation=True)

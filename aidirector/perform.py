@@ -105,8 +105,8 @@ def verify(root):
     return plan
 
 
-def execute(root, inputs, config, seed):
-    invoke(root, 'ldn', [sys.executable, '-m', 'aidirector', 'ldn', 'generate', '--config', config['ldn_config'], '--checkpoint', config['checkpoint'], '--notes', str(inputs / 'notes.json'), '--script', str(inputs / 'timeline.script.json'), '--out', str(root / 'motion.npz'), '--seed', str(seed)])
+def execute(root, inputs, config, seed, condition='directed'):
+    invoke(root, 'ldn', [sys.executable, '-m', 'aidirector', 'ldn', 'generate', '--config', config['ldn_config'], '--checkpoint', config['checkpoint'], '--notes', str(inputs / 'notes.json'), '--script', str(inputs / 'timeline.script.json'), '--out', str(root / 'motion.npz'), '--seed', str(seed), '--condition', condition])
     invoke(root, 'render', [sys.executable, '-m', 'aidirector', 'render', '--config', config['render_config'], '--motion', str(root / 'motion.npz'), '--names', config['names'], '--out', str(root / 'render')])
     timeline = json.loads((inputs / 'timeline.json').read_text(encoding='utf-8'))
     video = root / 'performance.mp4'
@@ -147,10 +147,32 @@ def main(argv=None):
     p.add_argument('--plan', required=True)
     p.add_argument('--out', required=True)
     p.add_argument('--seed', type=int, required=True)
+    p = sub.add_parser('pairs')
+    p.add_argument('--plan', required=True)
+    p.add_argument('--out', required=True)
     args = parser.parse_args(argv)
     stage = 'configuration'
     try:
         root = Path(args.out).resolve()
+        if args.command == 'pairs':
+            stage = 'verify'
+            inputs = Path(args.plan).resolve().parent
+            if Path(args.plan).name != 'plan.json' or root == inputs or inputs in root.parents:
+                raise ValueError('expected plan.json and an output outside the frozen plan')
+            plan = verify(inputs)
+            root.mkdir(parents=True, exist_ok=False)
+            records = []
+            write(root / 'pairs.json', {'plan': str(inputs / 'plan.json'), 'plan_sha256': digest(inputs / 'plan.json'), 'samples': records})
+            for seed in plan['seeds']:
+                for condition in ('baseline', 'directed'):
+                    stage = f'{condition}-{seed}'
+                    sample = root / stage
+                    sample.mkdir()
+                    video = execute(sample, inputs, plan['config'], seed, condition)
+                    records.append({'seed': seed, 'condition': condition, 'directory': stage, 'motion_sha256': digest(sample / 'motion.npz'), 'video_sha256': digest(video)})
+                    write(root / 'pairs.json', {'plan': str(inputs / 'plan.json'), 'plan_sha256': digest(inputs / 'plan.json'), 'samples': records})
+            print(json.dumps({'status': 'ok', 'stage': 'complete', 'manifest': str(root / 'pairs.json')}))
+            return 0
         if args.command == 'replay':
             stage = 'verify'
             inputs = Path(args.plan).resolve().parent

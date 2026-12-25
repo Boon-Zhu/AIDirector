@@ -15,6 +15,7 @@ def main(argv=None):
         generate.add_argument("--" + flag, required=True)
     generate.add_argument("--seed", type=int, default=0)
     generate.add_argument("--device", default="cuda")
+    generate.add_argument("--condition", choices=("baseline", "directed"), default="directed")
     validate = sub.add_parser("validate")
     for flag in ("source", "notes", "timeline"):
         validate.add_argument("--" + flag, required=True)
@@ -73,7 +74,21 @@ def run(args):
         raise ValueError("notes hz must be 30")
     torch.set_grad_enabled(False)
     resources = generate.load(str(paths["checkpoint"]), args.device)
-    motion = generate.from_notes(resources, notes, script, args.seed)
+    if args.condition == 'directed':
+        motion = generate.from_notes(resources, notes, script, args.seed)
+    else:
+        from strata import conditions as C, sampler as S, script as SC
+        # Build the official empty-notes condition, including the training prior
+        # rest row. No supplied note value can reach the sampler or projection.
+        cond = C.notes_conditions(notes, resources.names, 'static_ref', None, C.load_constants())
+        for key in cond:
+            cond[key] = np.zeros_like(cond[key])
+        cond['rest'] = np.asarray(resources.rest_null).copy()
+        timing = SC.features(script, frames, lexical='viseme_v2')
+        item = S.make_item(resources, {k: cond[k] for k in S.CONDITION_KEYS}, timing)
+        if item['m_real'].any() or 'project' in item:
+            raise ValueError('baseline unexpectedly contains motion constraints')
+        motion = generate.post(S.ddim_sample(resources, [item], [args.seed], [0])[0][None], cond)[0]
     if motion.shape != (frames, 63) or not np.isfinite(motion).all():
         raise ValueError(f"Invalid motion: expected ({frames}, 63) finite values, got {motion.shape}")
     out = Path(args.out).resolve()
@@ -89,7 +104,7 @@ def run(args):
             source_digest.update(file.relative_to(source).as_posix().encode("utf-8") + b"\0")
             source_digest.update(file.read_bytes())
     result = {"status": "ok", "output": str(out), "frames": frames, "channels": 63,
-              "seed": args.seed, "device": args.device,
+              "seed": args.seed, "condition": args.condition, "device": args.device,
               "gpu": torch.cuda.get_device_name(torch.device(args.device)) if args.device.startswith("cuda") else None,
               "torch": torch.__version__, "numpy": np.__version__,
               "checkpoint": str(paths["checkpoint"]), "checkpoint_sha256": digest(paths["checkpoint"]),

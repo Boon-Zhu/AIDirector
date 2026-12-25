@@ -21,7 +21,7 @@ class PerformTests(unittest.TestCase):
             (root / 'timeline.script.json').write_text('{}', encoding='utf-8')
             notes = root / 'input-notes.json'
             notes.write_text(json.dumps({'n_frames': 30, 'hz': 30}), encoding='utf-8')
-            p = subprocess.run([sys.executable, '-m', 'aidirector', 'perform', 'finish', '--out', d, '--notes', str(notes)], capture_output=True, text=True)
+            p = subprocess.run([sys.executable, '-m', 'aidirector', 'perform', 'finish', '--out', d, '--notes', str(notes), '--actor-asset', str(root / 'scene')], capture_output=True, text=True)
             self.assertNotEqual(p.returncode, 0)
             self.assertIn('audio', json.loads(p.stdout)['error'].lower())
             self.assertFalse((root / 'motion.npz').exists())

@@ -35,7 +35,13 @@ class RecoveryTests(unittest.TestCase):
             cmd = [sys.executable, '-m', 'aidirector', 'perform']
             def run(command):
                 return subprocess.run(cmd + [command, '--out', str(output)], capture_output=True, text=True)
-            self.assertEqual(json.loads(run('status').stdout)['samples'][0]['status'], 'complete')
+            incomplete = output / 'directed-1'
+            incomplete.mkdir()
+            (incomplete / 'stage.json').write_text('{\"stage\":\"render\"}', encoding='utf-8')
+            states = json.loads(run('status').stdout)['samples']
+            self.assertEqual(states[0]['status'], 'complete')
+            self.assertEqual(states[1]['status'], 'incomplete')
+            self.assertEqual(states[1]['stage'], 'render')
             (sample / 'performance.mp4').write_bytes(b'changed')
             self.assertEqual(json.loads(run('status').stdout)['samples'][0]['status'], 'invalid')
             plan_file.write_text('{}', encoding='utf-8')

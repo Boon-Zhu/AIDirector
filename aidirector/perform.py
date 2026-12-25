@@ -153,7 +153,7 @@ def pair_status(root, manifest, plan):
             name = f'{condition}-{seed}'
             record = records.get((seed, condition))
             directory = root / name
-            state = 'complete' if record and sample_valid(root, record) else ('invalid' if record else ('interrupted' if directory.exists() else 'pending'))
+            state = 'complete' if record and sample_valid(root, record) else ('invalid' if record else ('incomplete' if directory.exists() else 'pending'))
             stage = 'complete' if state == 'complete' else 'pending'
             if state != 'complete' and directory.exists() and (directory / 'stage.json').is_file():
                 stage = json.loads((directory / 'stage.json').read_text(encoding='utf-8'))['stage']

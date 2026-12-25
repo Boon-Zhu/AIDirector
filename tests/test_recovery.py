@@ -94,3 +94,67 @@ class RecoveryTests(unittest.TestCase):
             self.assertIn('motion', json.loads(result.stdout)['error'])
             self.assertEqual(motion.read_bytes(), b'corrupt')
             self.assertFalse((output / 'history').exists())
+
+    def test_rerender_reuses_motion_and_preserves_other_samples(self):
+        import hashlib
+        import os
+        import shutil
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            package = root / 'aidirector'
+            shutil.copytree(Path(__file__).resolve().parents[1] / 'aidirector', package,
+                            ignore=shutil.ignore_patterns('__pycache__'))
+            (package / 'render.py').write_text("""import argparse
+from pathlib import Path
+def main(argv):
+    p = argparse.ArgumentParser()
+    for key in ('config', 'motion', 'names', 'out'): p.add_argument('--' + key)
+    a = p.parse_args(argv)
+    out = Path(a.out); out.mkdir()
+    (out / 'performance.mp4').write_bytes(b'rendered')
+    return 0
+""", encoding='utf-8')
+            (package / 'ldn.py').write_text("def main(argv): raise RuntimeError('unexpected inference')\n", encoding='utf-8')
+            ffmpeg = root / 'ffmpeg.cmd'
+            ffmpeg.write_text('@echo off\n:loop\nif "%~2"=="" goto last\nshift\ngoto loop\n:last\n> "%~1" echo muxed\n', encoding='ascii')
+            source = root / 'source' / 'strata'
+            source.mkdir(parents=True)
+            (source / 'generate.py').write_text('# source', encoding='utf-8')
+            sha = lambda data: hashlib.sha256(data).hexdigest()
+            (root / 'timeline.json').write_text('{"n_frames":30}', encoding='utf-8')
+            (root / 'timeline.wav').write_bytes(b'audio')
+            plan = {'version': 1, 'seeds': [1, 2, 3], 'files_sha256': {}, 'external_sha256': {},
+                    'ldn_source_sha256': sha(b'strata/generate.py\0# source'),
+                    'config': {'ldn_source': str(source.parent), 'render_config': 'unused',
+                               'names': 'unused', 'ffmpeg': str(ffmpeg)}}
+            plan_file = root / 'plan.json'
+            plan_file.write_text(json.dumps(plan), encoding='utf-8')
+            output = root / 'pairs'; output.mkdir()
+            records = []
+            for seed in plan['seeds']:
+                for condition in ('baseline', 'directed'):
+                    name = f'{condition}-{seed}'
+                    sample = output / name; sample.mkdir()
+                    (sample / 'motion.npz').write_bytes(b'motion')
+                    (sample / 'motion.npz.json').write_bytes(b'metadata')
+                    (sample / 'performance.mp4').write_bytes(b'old video')
+                    records.append({'seed': seed, 'condition': condition, 'directory': name,
+                                    'motion_sha256': sha(b'motion'), 'video_sha256': sha(b'old video')})
+            manifest = {'plan': str(plan_file), 'plan_sha256': sha(plan_file.read_bytes()), 'samples': records}
+            (output / 'pairs.json').write_text(json.dumps(manifest), encoding='utf-8')
+            env = dict(os.environ, PYTHONPATH=str(root))
+            result = subprocess.run([sys.executable, '-m', 'aidirector', 'perform', 'rerender',
+                                     '--out', str(output), '--seed', '1', '--condition', 'baseline'],
+                                    cwd=root, env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            sample = output / 'baseline-1'
+            self.assertEqual((sample / 'motion.npz').read_bytes(), b'motion')
+            self.assertEqual((sample / 'motion.npz.json').read_bytes(), b'metadata')
+            self.assertNotEqual((sample / 'performance.mp4').read_bytes(), b'old video')
+            self.assertEqual((output / 'history' / 'baseline-1-1' / 'performance.mp4').read_bytes(), b'old video')
+            for record in records[1:]:
+                self.assertEqual((output / record['directory'] / 'performance.mp4').read_bytes(), b'old video')
+                self.assertEqual((output / record['directory'] / 'motion.npz').read_bytes(), b'motion')
+            self.assertEqual((root / 'timeline.wav').read_bytes(), b'audio')
+            states = json.loads(result.stdout)['samples']
+            self.assertTrue(all(item['status'] == 'complete' for item in states))

@@ -201,6 +201,9 @@ def resume_pairs(root, selected=None):
         target.mkdir()
         if selected:
             shutil.copy2(archived / 'motion.npz', target / 'motion.npz')
+            metadata = archived / 'motion.npz.json'
+            if metadata.is_file():
+                shutil.copy2(metadata, target / metadata.name)
         video = execute(target, inputs, plan['config'], *key, reuse_motion=bool(selected))
         manifest['samples'].append({'seed': key[0], 'condition': key[1], 'directory': name,
                                     'motion_sha256': digest(target / 'motion.npz'), 'video_sha256': digest(video)})

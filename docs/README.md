@@ -16,6 +16,10 @@
 | 渲染成片，定位异常帧或比较修正版 | [Blender 渲染](guides/render.md) · [运动诊断与局部预览](guides/diagnose.md) | [0002 Windows 运行环境隔离](adr/0002-isolate-windows-runtimes.md) |
 | 生成配对样本，导出匿名评审包 | [配对制作](guides/perform.md) · [匿名评审](guides/review.md) | [0005 配对实验](adr/0005-paired-director-notes.md) |
 
+## 设备与性能
+
+[轻薄本与移动设备推理调查（#18）](experiments/hardware-feasibility.md)汇总现有权重、历史耗时、移动 NPU 证据和实测建议。
+
 ## 仓库协作
 
 - 变更术语或遇到架构决策冲突时，遵循[领域文档规则](agents/domain.md)。

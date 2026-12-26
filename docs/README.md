@@ -20,6 +20,10 @@
 
 [轻薄本与移动设备推理调查（#18）](experiments/hardware-feasibility.md)汇总现有权重、历史耗时、移动 NPU 证据和实测建议。
 
+## 表情生成模型
+
+[二次元三维表情生成选型](experiments/anime-expression.md)比较 MMD、VRoid 与二维动漫方案，含已有实验结果，不放入匿名评审包。
+
 ## 仓库协作
 
 - 变更术语或遇到架构决策冲突时，遵循[领域文档规则](agents/domain.md)。

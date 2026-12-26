@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import numpy as np
@@ -76,6 +77,29 @@ class Diagnostics(unittest.TestCase):
         self.assertIn('finite', self.call(success=False))
         self.names.unlink()
         self.assertIn('names.json', self.call(success=False))
+
+    def test_preview_respects_render_sampling_for_both_versions(self):
+        from aidirector.diagnose import preview
+        config = self.root / 'render.toml'
+        track = dict(names=json.loads(self.names.read_text())['names'], motion=self.x, sha256={})
+        tracks = dict(before=track, after=dict(track, finish='vrm-v1'))
+
+        def capture(settings, folder, payload):
+            (folder / 'projection.json').write_text('[]')
+
+        for setting, expected in (('samples=64', 64), ('', 24), ('samples=0', None)):
+            config.write_text(f"[render]\nscene='{self.names.as_posix()}'\n{setting}\n"
+                              "translation_scale=0.01\ngaze_scale=1.0\n", encoding='utf-8')
+            out = self.root / str(expected)
+            out.mkdir()
+            with patch('aidirector.diagnose.render_video', side_effect=capture) as render:
+                if expected:
+                    preview(config, tracks, [0, 1], out)
+                    self.assertEqual([c.args[2]['samples'] for c in render.call_args_list], [expected] * 2)
+                else:
+                    with self.assertRaisesRegex(ValueError, 'samples'):
+                        preview(config, tracks, [0, 1], out)
+                    render.assert_not_called()
 
     def test_known_poses_in_local_preview(self):
         config = os.getenv('AIDIRECTOR_DIAG_TEST_CONFIG')

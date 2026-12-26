@@ -68,6 +68,9 @@ def saved_input(path):
 def preview(config_path, tracks, bounds, out):
     settings = tomllib.loads(config_path.read_text(encoding='utf-8'))
     config = settings['render']
+    samples = config.get('samples', 24)
+    if type(samples) is not int or samples < 1:
+        raise ValueError('render.samples must be a positive integer')
     scene = digest(config['scene'])
     regions = settings.get('regions', {})
     if not isinstance(regions, dict) or any(not isinstance(v, str) or not v for v in regions.values()):
@@ -79,7 +82,7 @@ def preview(config_path, tracks, bounds, out):
             raise ValueError('missing scene hash in saved render input')
         if hashes.setdefault('scene', scene) != scene:
             raise ValueError('scene hash mismatch')
-        payload = dict(names=track['names'], motion=track['motion'].tolist(), samples=1,
+        payload = dict(names=track['names'], motion=track['motion'].tolist(), samples=samples,
                        sha256=hashes, preview=dict(range=bounds, regions=regions))
         for key in ('translation_scale', 'gaze_scale'):
             value = float(config[key])

@@ -41,7 +41,7 @@ python -m aidirector diagnose --before finished/input.json --after stabilized/in
 python -m aidirector diagnose --before finished/input.json --after stabilized/input.json --config render.toml --frames 10 16 --out window
 ```
 
-`--candidate` 用相同输入重新计算候选列表，按从 0 开始的下标选择。`--frames` 的两端均包含。使用同一演员场景和机位，检查保存的场景摘要和映射比例。完整曲线写入关键帧后只渲染指定区间，半分辨率、每像素一次采样。每版子目录保留输入、日志、报告、按工程帧号命名的 PNG 和从零播放的无声 `performance.mp4`。视频第 0 帧对应区间起点，源时间见主报告。不保存场景。原版与修正版之间还可能有灯光和材质变化，隔离单个因素时要选择其余设置一致的版本。
+`--candidate` 用相同输入重新计算候选列表，按从 0 开始的下标选择。`--frames` 的两端均包含。使用同一演员场景和机位，检查保存的场景摘要和映射比例。完整曲线写入关键帧后只渲染指定区间，半分辨率，采样数读取配置中的 `render.samples`（正整数，省略时为 24）。修正版皮肤关闭逐帧降噪，单次采样会产生明显黑点。建议至少使用 24，评审近景可用 64。每版子目录保留输入、日志、报告、按工程帧号命名的 PNG 和从零播放的无声 `performance.mp4`。视频第 0 帧对应区间起点，源时间见主报告。不保存场景。原版与修正版之间还可能有灯光和材质变化，隔离单个因素时要选择其余设置一致的版本。
 
 主报告的 `preview` 和各版 `projection.json` 记录实际头骨世界朝向的帧间转角及 Blender 求值网格的投影位移。起点非零时额外求值上一帧，不额外渲染。源帧 0 无前帧，转角为 null、区域为空。
 

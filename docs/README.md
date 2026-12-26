@@ -22,6 +22,8 @@
 
 ## 表情生成模型
 
+[二次元表演研究笔记](experiments/anime-acting.md)整理漫画符号、THA4 姿势和三维制作案例，提出颜艺与自然运动的混合试验。
+
 [二次元三维表情生成选型](experiments/anime-expression.md)比较 MMD、VRoid 与二维动漫方案，含已有实验结果，不放入匿名评审包。
 
 [LDN 表情显示增益](experiments/ldn-display-gain.md)对照官方渲染设置和当前 VRM 眉眼试算，含揭盲信息，不放入匿名评审包。

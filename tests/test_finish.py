@@ -52,7 +52,10 @@ class FinishingTests(unittest.TestCase):
     def test_stabilized_blender_scene(self):
         self.check_scene(True)
 
-    def check_scene(self, stabilize):
+    def test_expression_gain_round_trip_in_blender_and_diagnostics(self):
+        self.check_scene(True, gain=True)
+
+    def check_scene(self, stabilize, gain=False):
         import json
         import os
         import subprocess
@@ -68,6 +71,10 @@ class FinishingTests(unittest.TestCase):
         motion = np.zeros((5, 63))
         motion[:, 55:61] = [1, 0, 0, 0, 1, 0]
         motion[2, 53] = 1.45
+        if gain:
+            keys = json.loads(Path(names).read_text(encoding='utf-8'))['names']
+            motion[2, keys.index('browInnerUp')] = 1
+            motion[2, keys.index('eyeSquintRight')] = .7
         if stabilize:
             angle = np.radians(12)
             motion[:, 55:61] = [np.cos(angle), 0, -np.sin(angle), 0, 1, 0]
@@ -76,9 +83,27 @@ class FinishingTests(unittest.TestCase):
         response = subprocess.check_output([
             sys.executable, '-m', 'aidirector', 'render', '--config', config, '--names', names,
             '--motion', root / 'test.npz', '--audio', self.audio, '--visemes', root / 'vis.json',
-            '--out', root / 'out'] + (['--stabilize'] if stabilize else []), text=True)
+            '--out', root / 'out'] + (['--stabilize'] if stabilize else []) +
+            (['--smooth-brows', '--brow-gain', '1.6', '--squint-gain', '1.3'] if gain else []), text=True)
         output = json.loads(response)
         report = json.loads(Path(output['report']).read_text(encoding='utf-8'))
+        if gain:
+            from aidirector.finish import stabilize_motion
+            meta = report['expression_gain']
+            self.assertEqual((meta['brow'], meta['squint']), (1.6, 1.3))
+            ref = stabilize_motion(motion, keys, smooth_brows=True)
+            subprocess.run([sys.executable, '-m', 'aidirector', 'diagnose', '--before',
+                            root / 'out/input.json', '--out', root / 'scan'], check=True, capture_output=True)
+            scan = json.loads((root / 'scan/diagnostics.json').read_text(encoding='utf-8'))
+            track = scan['tracks']['before']
+            self.assertEqual(track['expression_gain'], meta)
+            for name, scale in [('browInnerUp', 1.6), ('eyeSquintRight', 1.3)]:
+                values = ref[:, keys.index(name)]
+                middle = np.median(values)
+                self.assertAlmostEqual(track['frames'][2]['values'][name],
+                                       middle + scale * (values[2] - middle))
+        else:
+            self.assertNotIn('expression_gain', report)
         self.assertTrue(any('Face' in name for name in report['diffuse_materials']))
         inspected = subprocess.check_output([
             blender, '-b', output['scene'], '--python-exit-code', '1', '--python',
@@ -154,3 +179,41 @@ class StabilizationTests(unittest.TestCase):
         self.assertTrue((revised[30, 20:25] < self.motion[30, 20:25]).all())
         np.testing.assert_allclose(revised[29, 20:25], revised[31, 20:25])
         np.testing.assert_array_equal(revised[:36, 20:25].argmax(axis=0), [30] * 5)
+
+class ExpressionGainTests(unittest.TestCase):
+    def setUp(self):
+        from aidirector.finish import BROWS, SQUINT
+        self.names = ['_neutral', 'eyeBlinkLeft', *reversed(BROWS), 'mouthSmileLeft', *SQUINT]
+        self.x = np.random.default_rng(17).random((5, 63))
+        self.x[:, 2] = [0, .2, .2, .5, 1]
+        self.x[:, 3] = .7
+        self.x[:, 8] = [.3, .4, .5, .6, .7]
+
+    def test_full_clip_medians_independent_gains_and_clipping(self):
+        from aidirector.finish import expression_gain
+        original = self.x.copy()
+        result, report = expression_gain(self.x, self.names, brow=1.6, squint=1.3)
+        np.testing.assert_array_equal(self.x, original)
+        np.testing.assert_allclose(result[:, 2], [0, .2, .2, .68, 1])
+        np.testing.assert_array_equal(result[:, 3], .7)
+        np.testing.assert_allclose(result[:, 8], [.24, .37, .5, .63, .76])
+        self.assertEqual(report['channels'][self.names[2]],
+                         dict(median=.2, below_zero=1, above_one=1))
+        self.assertEqual(len(report['channels']), 7)
+        untouched = [0, 1, 7, *range(10, 63)]
+        np.testing.assert_array_equal(result[:, untouched], original[:, untouched])
+
+    def test_unit_gain_bypasses_even_out_of_range_values(self):
+        from aidirector.finish import expression_gain
+        self.x[0, 2] = -.01
+        result, report = expression_gain(self.x, self.names)
+        np.testing.assert_array_equal(result, self.x)
+        self.assertFalse(report['channels'])
+        result, _ = expression_gain(self.x, self.names, squint=1.3)
+        np.testing.assert_array_equal(result[:, :8], self.x[:, :8])
+
+    def test_invalid_gains(self):
+        from aidirector.finish import expression_gain
+        for bad in (.9, float('inf'), float('nan')):
+            with self.assertRaisesRegex(ValueError, 'gain'):
+                expression_gain(self.x, self.names, brow=bad)

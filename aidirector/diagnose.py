@@ -45,8 +45,11 @@ def analyze(label, payload, candidates):
             candidates.append(dict(track=label, channel=channel, unit=units[channel],
                                    change=float(series[peak-1]), frame=peak,
                                    range=[max(0, peak-3), min(len(x)-1, peak+3)]))
-    return dict(version=payload.get('finish', 'raw'), sha256=payload['sha256'],
-                units=units, frames=frames)
+    report = dict(version=payload.get('finish', 'raw'), sha256=payload['sha256'],
+                  units=units, frames=frames)
+    if 'expression_gain' in payload:
+        report['expression_gain'] = payload['expression_gain']
+    return report
 
 
 def saved_input(path):
@@ -91,6 +94,8 @@ def preview(config_path, tracks, bounds, out):
             payload[key] = value
         if 'finish' in track:
             payload.update(finish=track['finish'], cuda=config.get('cuda', False))
+        if 'expression_gain' in track:
+            payload['expression_gain'] = track['expression_gain']
         if track.get('finish') in ('vrm-v2', 'vrm-v3') and 'neck_share' not in track:
             raise ValueError('missing neck_share in stabilized input')
         if not 0 <= track.get('neck_share', 0) <= 1:

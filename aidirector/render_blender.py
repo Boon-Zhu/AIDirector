@@ -123,6 +123,8 @@ if payload.get('finish'):
     if neck_share:
         report['neck_share'] = neck_share
     report.update(finish=payload['finish'], diffuse_materials=converted)
+    if 'expression_gain' in payload:
+        report['expression_gain'] = payload['expression_gain']
 if 'preview' in payload:
     report.update(preview=payload['preview'], rendered_frames=payload['preview']['range'][1]
                   - payload['preview']['range'][0] + 1, projection_size=[scene.render.resolution_x,

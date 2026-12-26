@@ -12,7 +12,7 @@ $report = Get-Content compare/diagnostics.json -Raw | ConvertFrom-Json
 $report.candidates | Where-Object channel -eq 'browInnerUp'
 ```
 
-这一步无需 Blender、音频或模型。原始输入遵循[渲染格式](render.md)。也可直接读取渲染器保存的完整 `input.json`，其中的 `motion` 是进入 Blender 之前的曲线，尚未应用形态键截断和骨骼分配。旧格式按渲染协议固定为 30 FPS。两版须具有相同的原运动和名称文件 SHA-256、通道顺序及帧数。工具记录中间文件摘要，配对依赖其中保存的来源声明，不能证明文件未经修改。
+这一步无需 Blender、音频或模型。原始输入遵循[渲染格式](render.md)。也可直接读取渲染器保存的完整 `input.json`，其中的 `motion` 是进入 Blender 之前的曲线，尚未应用 Blender 的形态键截断和骨骼分配。若使用[眉眼增益](render.md#可选的眉眼增益)，曲线已包含增益阶段的限幅，诊断会保留 `expression_gain`。旧格式按渲染协议固定为 30 FPS。两版须具有相同的原运动和名称文件 SHA-256、通道顺序及帧数。工具记录中间文件摘要，配对依赖其中保存的来源声明，不能证明文件未经修改。
 
 `diagnostics.json` 的 `tracks.before` 和可选的 `tracks.after` 各含版本、摘要、单位和逐帧记录。纯表演从 0 起算，`seconds = frame / 30`，工程帧号为 `blender_frame = frame + 1`，不含背景卡。除未驱动的中性项外，`values` 记录形态键系数、相对平移和视线代理值。`delta` 为本帧减上一帧，首帧为 null。其中 `head.rotation` 单独给出正交化后相邻姿态的相对转角（0–180 度），不代表角加速度。退化旋转会中止诊断。
 

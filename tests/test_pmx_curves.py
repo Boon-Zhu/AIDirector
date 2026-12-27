@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from tools.pmx_curves import tracks, write_vmd
+from tools.pmx_curves import calibrated_tracks, tracks, write_vmd
 
 
 class PmxCurvesTests(unittest.TestCase):
@@ -12,7 +12,8 @@ class PmxCurvesTests(unittest.TestCase):
         self.names = ('_neutral jawOpen mouthClose mouthPucker mouthFunnel '
                       'browInnerUp eyeBlinkLeft eyeBlinkRight eyeWideLeft eyeWideRight '
                       'mouthSmileLeft mouthSmileRight mouthFrownLeft mouthFrownRight '
-                      'browDownLeft browDownRight browOuterUpLeft browOuterUpRight').split()
+                      'browDownLeft browDownRight browOuterUpLeft browOuterUpRight '
+                      'eyeSquintLeft eyeSquintRight').split()
         self.motion = np.zeros((2, 63))
 
     def test_blink_and_wink_share_budget(self):
@@ -41,3 +42,28 @@ class PmxCurvesTests(unittest.TestCase):
             name = key.rstrip(b'\0').decode('cp932')
             self.assertEqual(frame, i % 2)
             self.assertEqual(weight, w[name][frame])
+
+    def test_squint_preserves_wink_and_full_blink(self):
+        for side in ('Left', 'Right'):
+            self.motion[:, self.names.index('eyeSquint' + side)] = 1
+        self.motion[:, self.names.index('eyeBlinkLeft')] = [.4, 1]
+        self.motion[:, self.names.index('eyeBlinkRight')] = [.2, 1]
+        self.motion[:, self.names.index('eyeWideLeft')] = .5
+        original = self.motion.copy()
+        w = calibrated_tracks(self.names, self.motion)['weights']
+        self.assertAlmostEqual(w['ウィンク'][0], .29)
+        self.assertGreater(w['ジト目'][0], 0)
+        self.assertEqual(w['ジト目'][1], 0)
+        for i in range(2):
+            self.assertAlmostEqual(sum(w[k][i] for k in (
+                'まばたき', 'ウィンク', 'びっくり', 'ジト目')), 1)
+        np.testing.assert_array_equal(self.motion, original)
+
+    def test_zero_squint_changes_only_vowel_opening(self):
+        self.motion[:, 1:4] = [[.5, .25, .5], [.1, .2, 1]]
+        old = tracks(self.names, self.motion, True)['weights']
+        new = calibrated_tracks(self.names, self.motion)['weights']
+        self.assertEqual(new['ジト目'], [0, 0])
+        for key, values in old.items():
+            factor = .8 if key in ('あ', 'お') else 1
+            np.testing.assert_allclose(new[key], factor * np.array(values))

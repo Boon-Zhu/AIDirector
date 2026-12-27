@@ -1,5 +1,6 @@
 """Issue #20. Export two actor-specific native morph tracks without editing PMX."""
 import argparse
+import hashlib
 import json
 import struct
 from pathlib import Path
@@ -50,6 +51,24 @@ def tracks(names, motion, adjusted):
     }
 
 
+def calibrated_tracks(names, motion):
+    """Keep v3 timing. Share the remaining lid travel between two native poses."""
+    result = tracks(names, motion, True)
+    weights = result['weights']
+    squint = ['eyeSquintLeft', 'eyeSquintRight']
+    amount = np.clip(motion[:, [names.index(k) for k in squint]], 0, 1).mean(axis=1)
+    result['unused_shapes'] = sorted(set(result['unused_shapes']) - set(squint))
+    blink = np.asarray(weights['まばたき'])
+    wink = np.maximum(weights['ウィンク'], weights['ウィンク右'])
+    room = np.maximum(0, 1 - blink - wink - weights['びっくり'])
+    narrow = room * np.minimum(1, 1.55 * amount)
+    weights['まばたき'] = (blink + .36 * narrow).tolist()
+    weights['ジト目'] = (.64 * narrow).tolist()
+    for key in ('あ', 'お'):
+        weights[key] = (.8 * np.asarray(weights[key])).tolist()
+    return result
+
+
 def write_vmd(stream, weights):
     """VMD 0002, morph frames only. No model binding or bone keys."""
     count = sum(len(values) for values in weights.values())
@@ -68,15 +87,30 @@ def main():
     parser.add_argument('names', type=Path)
     parser.add_argument('motion', type=Path)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--v3', type=Path, help='matching vrm-v3 render input.json')
     args = parser.parse_args()
     names, motion = load_motion(args.names, args.motion)
-    data = {'fps': 30, 'frames': len(motion),
-            'direct': tracks(names, motion, False),
-            'adjusted': tracks(names, motion, True)}
+    if args.v3:
+        payload = json.loads(args.v3.read_bytes())
+        hashes = {k: hashlib.sha256(p.read_bytes()).hexdigest()
+                  for k, p in [('names', args.names), ('motion', args.motion)]}
+        finished = np.asarray(payload['motion'], dtype=float)
+        if (payload.get('finish') != 'vrm-v3' or payload['names'] != names
+                or any(payload['sha256'].get(k) != v for k, v in hashes.items())
+                or finished.shape != motion.shape or not np.isfinite(finished).all()):
+            parser.error('expected a matching vrm-v3 render input')
+        versions = {'adjusted': tracks(names, finished, True),
+                    'calibrated': calibrated_tracks(names, finished)}
+    else:
+        versions = {'direct': tracks(names, motion, False),
+                    'adjusted': tracks(names, motion, True)}
+    data = {'fps': 30, 'frames': len(motion), **versions}
+    if args.v3:
+        data.update(finish='vrm-v3', sha256=payload['sha256'])
     args.output.mkdir()
     with (args.output / 'curves.json').open('x', encoding='utf-8') as stream:
         json.dump(data, stream, ensure_ascii=False)
-    for key in ('direct', 'adjusted'):
+    for key in versions:
         with (args.output / f'{key}.vmd').open('xb') as stream:
             write_vmd(stream, data[key]['weights'])
 

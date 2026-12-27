@@ -79,3 +79,34 @@ python -m tools.pmx_curves names.json motion.npz new-output --v3 render/input.js
 - adjusted 保留上轮映射。calibrated 取左右眯眼均值乘 1.55，限幅后乘以两眼都剩余的活动空间。扣除双闭、较强一侧的单闭和睁大后，将这一新增量的 64% 交给原生 ジト目，36% 加到双闭。满幅闭眼时不再叠加。左右眯眼的差别仍会丢失。
 - あ 和 お 的最终权重各乘 0.8，保留开口时序和圆唇比例。嘴角、眉毛、视线、头颈与 v3 平滑参数不变。VMD 只含表情，头眼骨骼仍由 Blender 驱动。
 - 新映射第 88 帧眼裂变窄。沿用上轮测量，眼线及睫毛最大帧间位移从 7.17 降至 4.24 px（新峰值在第 34 帧），眉毛和虹膜仍为 0.40、0.37 px。该片段两眼眯眼系数全程高于 0.29，尚需用自然睁眼、惊讶等片段核对，特别留意是否过度压低上眼睑或造成困倦感。此标定只作为沃雅妮莎的可选版本。
+
+## 第三次标定 · 眼裂位置与瞳孔可见度
+
+观看者认可第二次标定的眼形，但半闭时瞳孔受遮挡，眯眼时下睑几乎不动。仍用上文 `--v3` 命令和新目录。保留 adjusted、calibrated，追加 lower_lids。全部用同一份 v3 运动，不改嘴部、眉毛、头颈、眼球旋转和时间滤波。
+
+### 原生眼形
+
+[PMX 顶点表情](https://github.com/MMD-Blender/blender_mmd_tools/blob/main/mmd_tools/core/pmx/__init__.py)给出顶点和位移。上下睑各走多远取决于演员的具体制作。用中性头位分别渲染 0、0.5、1，另取演员左眼中央附近的面部边界点（PMX 从 0 起算的 739、681），按 0.095 × 960 / 0.86 将模型竖向位移折为近似像素。这里量的是两个点，未计头部旋转、透视遮挡和睫毛厚度。
+
+| 满幅表情 | 上睑下降 | 下睑上升 |
+| --- | ---: | ---: |
+| まばたき | 30.58 | 9.63 |
+| ジト目 | 18.96 | 0 |
+| 下眼上 | 0 | 3.42 |
+| 笑い | 22.17 | 17.53 |
+
+四个键均没有移动瞳孔和虹膜网格。笑い与あ、上没有共用受影响顶点，但仍可能读成笑意。半闭时只增加下眼上能抬起的幅度有限，需同时减少压上睑。第 88 帧新旧上睑下降 12.83、20.57 px，下睑上升 8.99、4.00 px，眼裂中心约上移 6.36 px，开口约增加 2.75 px。第 139 帧下睑上升由 9.49 变为 10.84 px。
+
+### 保持注视方向
+
+双闭量分给 85% まばたき和 15% 笑い。保留上一版按眨眼余量衰减的眯眼输入，平视时分别乘 0.45、0.09、0.89 驱动笑い、ジト目、下眼上。它们的单位位移差异很大，不能把三项当百分比相加。沿用默认眼骨局部 X 正向朝上，仰视 0 到 0.10 弧度时线性过渡至 0.20、0、1，范围外截断。满幅闭眼时额外眯眼归零。VMD 只带 15 个表情键，须另配对应的眼球骨骼动画。
+
+用 Blender 另渲染可见性遮罩，只让画面右侧眼睛所在区域中的瞳孔中心贴图圆区发白，其他表面保持遮挡和透明度。圆区在 512 像素贴图的 (222,207) 至 (290,277) 内。8 采样、Standard、灰度大于 128 计数。按至少 8 个亮像素作本次诊断阈值，171 帧中满足条件的帧数由 20 增至 144。第 88 帧从 0 到 22，第 35、139 帧仍为 0。小区域受采样影响，不能直接等同于人眼能否看清注视。
+
+固定第 88 帧表情源，单轴分别施加 ±0.10 弧度并重算眼形。上、下、画面右、画面左、平视的计数从 0、1、0、0、0 变为 26、33、20、23、23。另测中性睁眼 32，满幅原生闭眼 0。此片段真实上下视线只覆盖约 −0.020 至 +0.012 弧度，极端方向是合成检查。头部局部眼线与睫毛峰值从 4.24 回升到 5.34 px，虹膜峰值仍为 0.37 px。需正常速度复看眨眼、笑意和注视，未测其他演员及 MMD 播放器。
+
+### 参考实现与适用范围
+
+- [makeVRM 的制作指南](https://github.com/hufeiya/makeVRM/blob/36310e9258c165eebec70a812be5990aca6456e6/.agents/skills/vrm-add-arkit52/references/facial-authoring.md#L18-L33)区分眨眼与抬下睑的眯眼，建议多档和组合验证。[追加脚本](https://github.com/hufeiya/makeVRM/blob/36310e9258c165eebec70a812be5990aca6456e6/.agents/skills/vrm-add-arkit52/scripts/build_vrm.py#L230-L301)需要已制作的位移或现有绑定，不能直接求 PMX 眼形。
+- [GoWorkFlow 的静态合成](https://github.com/colahzy-hub/GoWorkFlow/blob/978890066c015039b261e99e083fc4fccaf80a85/go_workflow_extension/go_workflow/builtin_scripts/arkit_shape_synthesis.py#L67-L120)从已有 ARKit 键合成 MMD 命名形态，无法直接反推逐帧权重。采用其[组合检查思路](https://github.com/colahzy-hub/GoWorkFlow/blob/978890066c015039b261e99e083fc4fccaf80a85/go_workflow_extension/go_workflow/special_presets/arkit形态键工作流参考.py#L531-L538)。本演员的じと目和ジト目是不同的键。
+- [Blender Rigify](https://github.com/blender/blender/blob/main/scripts/addons_core/rigify/rigs/face/skin_eye.py#L294-L321)有眼睑分轴跟随，[reze-mipo](https://github.com/AmyangXYZ/reze-mipo/blob/234b51553f44d2578606a91e1aecc7267b964854/src/lib/face-blendshape-solver.ts#L206-L285)区分眼睑开合和虹膜位置，[Unity 映射表](https://github.com/limit7412/VRCARKitBlendShapeGenerator/blob/7cd5a8f614d353750df9df80e61b45c56aaf2695/Editor/Domain/ARKitMappingTable.cs#L15-L65)列出笑眼等候选键。以上仅查阅公开实现，未引入代码，系数由本地试渲染确定。

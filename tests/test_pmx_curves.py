@@ -67,3 +67,26 @@ class PmxCurvesTests(unittest.TestCase):
         for key, values in old.items():
             factor = .8 if key in ('あ', 'お') else 1
             np.testing.assert_allclose(new[key], factor * np.array(values))
+
+    def test_lower_lids_follow_upward_gaze_without_redirecting_eyes(self):
+        for side in ('Left', 'Right'):
+            self.motion[:, self.names.index('eyeSquint' + side)] = .55
+        self.motion[:, 61] = [0, .1]
+        original = self.motion.copy()
+        w = calibrated_tracks(self.names, self.motion, lower_lids=True)['weights']
+        self.assertLess(w['ジト目'][1], w['ジト目'][0])
+        self.assertLess(w['笑い'][1], w['笑い'][0])
+        self.assertGreater(w['下眼上'][1], w['下眼上'][0])
+        np.testing.assert_array_equal(self.motion, original)
+
+    def test_lower_lids_do_not_stack_on_full_blink_or_wink(self):
+        for side in ('Left', 'Right'):
+            self.motion[:, self.names.index('eyeSquint' + side)] = 1
+        self.motion[:, self.names.index('eyeBlinkLeft')] = 1
+        self.motion[:, self.names.index('eyeBlinkRight')] = [1, 0]
+        w = calibrated_tracks(self.names, self.motion, lower_lids=True)['weights']
+        self.assertEqual(w['下眼上'], [0, 0])
+        self.assertEqual(w['ジト目'], [0, 0])
+        self.assertEqual(w['ウィンク'], [0, 1])
+        self.assertEqual(w['まばたき'], [.85, 0])
+        self.assertEqual(w['笑い'], [.15, 0])

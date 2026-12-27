@@ -51,7 +51,7 @@ def tracks(names, motion, adjusted):
     }
 
 
-def calibrated_tracks(names, motion):
+def calibrated_tracks(names, motion, *, lower_lids=False, gaze_scale=1.0):
     """Keep v3 timing. Share the remaining lid travel between two native poses."""
     result = tracks(names, motion, True)
     weights = result['weights']
@@ -62,8 +62,18 @@ def calibrated_tracks(names, motion):
     wink = np.maximum(weights['ウィンク'], weights['ウィンク右'])
     room = np.maximum(0, 1 - blink - wink - weights['びっくり'])
     narrow = room * np.minimum(1, 1.55 * amount)
-    weights['まばたき'] = (blink + .36 * narrow).tolist()
-    weights['ジト目'] = (.64 * narrow).tolist()
+    if lower_lids:
+        # On this PMX, 笑い lifts the lower lid without moving the mouth.
+        # Keep full closure on the two closed poses; 下眼上 fades with room.
+        # Positive X rotation looks up in the calibrated Blender eye basis.
+        up = np.clip(motion[:, 61] * gaze_scale / .10, 0, 1)
+        weights['まばたき'] = (.85 * blink).tolist()
+        weights['笑い'] = (.15 * blink + (.45 - .25 * up) * narrow).tolist()
+        weights['ジト目'] = (.09 * (1 - up) * narrow).tolist()
+        weights['下眼上'] = ((.89 + .11 * up) * narrow).tolist()
+    else:
+        weights['まばたき'] = (blink + .36 * narrow).tolist()
+        weights['ジト目'] = (.64 * narrow).tolist()
     for key in ('あ', 'お'):
         weights[key] = (.8 * np.asarray(weights[key])).tolist()
     return result
@@ -100,7 +110,9 @@ def main():
                 or finished.shape != motion.shape or not np.isfinite(finished).all()):
             parser.error('expected a matching vrm-v3 render input')
         versions = {'adjusted': tracks(names, finished, True),
-                    'calibrated': calibrated_tracks(names, finished)}
+                    'calibrated': calibrated_tracks(names, finished),
+                    'lower_lids': calibrated_tracks(names, finished, lower_lids=True,
+                                                    gaze_scale=payload['gaze_scale'])}
     else:
         versions = {'direct': tracks(names, motion, False),
                     'adjusted': tracks(names, motion, True)}

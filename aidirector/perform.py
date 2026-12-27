@@ -107,17 +107,28 @@ def verify(root):
     return plan
 
 
-def execute(root, inputs, config, seed, condition='directed', reuse_motion=False):
-    if not reuse_motion:
-        write(root / 'stage.json', {'stage': 'ldn'})
-        invoke(root, 'ldn', [sys.executable, '-m', 'aidirector', 'ldn', 'generate', '--config', config['ldn_config'], '--checkpoint', config['checkpoint'], '--notes', str(inputs / 'notes.json'), '--script', str(inputs / 'timeline.script.json'), '--out', str(root / 'motion.npz'), '--seed', str(seed), '--condition', condition])
-    write(root / 'stage.json', {'stage': 'render'})
-    invoke(root, 'render', [sys.executable, '-m', 'aidirector', 'render', '--config', config['render_config'], '--motion', str(root / 'motion.npz'), '--names', config['names'], '--out', str(root / 'render')])
+def generate_motion(root, inputs, config, seed, condition):
+    write(root / 'stage.json', {'stage': 'ldn'})
+    invoke(root, 'ldn', [sys.executable, '-m', 'aidirector', 'ldn', 'generate',
+                         '--config', config['ldn_config'], '--checkpoint', config['checkpoint'],
+                         '--notes', str(inputs / 'notes.json'), '--script', str(inputs / 'timeline.script.json'),
+                         '--out', str(root / 'motion.npz'), '--seed', str(seed), '--condition', condition])
+
+
+def mux(root, inputs, config):
     timeline = json.loads((inputs / 'timeline.json').read_text(encoding='utf-8'))
     video = root / 'performance.mp4'
     write(root / 'stage.json', {'stage': 'mux'})
     invoke(root, 'mux', [config['ffmpeg'], '-n', '-i', str(root / 'render' / 'performance.mp4'), '-i', str(inputs / 'timeline.wav'), '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-t', str(timeline['n_frames'] / 30), str(video)])
     return video
+
+
+def execute(root, inputs, config, seed, condition='directed', reuse_motion=False):
+    if not reuse_motion:
+        generate_motion(root, inputs, config, seed, condition)
+    write(root / 'stage.json', {'stage': 'render'})
+    invoke(root, 'render', [sys.executable, '-m', 'aidirector', 'render', '--config', config['render_config'], '--motion', str(root / 'motion.npz'), '--names', config['names'], '--out', str(root / 'render')])
+    return mux(root, inputs, config)
 
 
 def load_pairs(root):

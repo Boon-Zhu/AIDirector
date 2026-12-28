@@ -40,6 +40,11 @@ class QualityTests(unittest.TestCase):
                 result = check(path, report, cfg, sound)
                 self.assertFalse(result['failures'])
                 self.assertIn('repeated frames', result['review'][3]['flags'])
+                if sound:
+                    delayed = Path(tmp) / 'delay.mp4'
+                    subprocess.run([ffmpeg, '-v', 'error', '-i', path, '-itsoffset', '0.1',
+                                    '-i', path, '-map', '0:v', '-map', '1:a', '-c', 'copy', delayed], check=True)
+                    self.assertIn('audio timing', check(delayed, report, cfg, True)['failures'])
                 bad = check(path, dict(report, samples=1, frames=7), cfg, not sound)
                 for reason in ('sample count', 'frame count', 'audio stream count'):
                     self.assertIn(reason, bad['failures'])

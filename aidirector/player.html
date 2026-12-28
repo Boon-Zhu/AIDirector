@@ -1,0 +1,59 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>表演评审</title>
+<style>
+*{box-sizing:border-box}body{margin:3vw auto;max-width:1360px;padding:0 3vw;background:#14191d;color:#e5eaec;font:16px/1.6 system-ui}
+header,nav,#labels{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:24px;margin:0 auto 0 0}small,#counter{color:#a6b9bf}#labels>*{flex:1;text-align:center;color:#92dfca}
+video{width:100%;display:block;background:#080b0e}#subtitle{text-align:center;min-height:2em;font-size:20px}
+input,textarea,button{font:inherit;color:inherit;padding:8px;border:1px solid #445258;border-radius:6px;background:#20292f}
+button{cursor:pointer;padding:7px 16px}button:hover{border-color:#92dfca}#play,#save{color:#112324;background:#92dfca}
+#slider{width:100%;accent-color:#92dfca}#records{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:18px}
+label,textarea{display:block;width:100%}textarea{resize:vertical}section{border-top:1px solid #445258;padding:14px 0}
+#context{white-space:pre-wrap}#counter{font-variant-numeric:tabular-nums}footer{display:flex;justify-content:space-between;align-items:center}
+</style>
+<header><h1>表演评审</h1><small>先以正常速度独立记录，再慢放复查。</small></header>
+<p id="context"></p><div id="labels"></div><video id="film" preload="auto" src="comparison.webm" playsinline></video>
+<div id="subtitle"></div><input type="range" id="slider" min="0" value="0" aria-label="源帧">
+<nav><button id="play">播放</button><button id="speed">1×</button><button id="prev">上一帧</button><button id="next">下一帧</button>
+<span id="counter"></span><button id="sub">字幕</button></nav>
+<p id="records"></p><footer><label><input type="checkbox" id="same"> 无明显差异</label><button id="save">导出记录</button></footer>
+<script>
+const data=__DATA__, el=id=>document.getElementById(id), v=el('film'), slider=el('slider');
+let frame=0, captions=true;
+el('context').textContent=data.context;
+el('sub').hidden=!data.words.length;
+el('same').parentElement.hidden=data.labels.length===1;
+slider.max=data.frames-1;
+const forms=data.labels.map(label=>{
+ const tag=document.createElement('b');tag.textContent=label;el('labels').append(tag);
+ const section=document.createElement('section');section.textContent=label;el('records').append(section);
+ const fields={};
+ for(const name of ['动作与反应','强度','自然度','异常帧']){
+  const line=document.createElement('label');line.textContent=name;
+  fields[name]=document.createElement('textarea');fields[name].rows=1;line.append(fields[name]);section.append(line);
+ }
+ return {label,fields};
+});
+function show(n){
+ frame=Math.max(0,Math.min(data.frames-1,n));slider.value=frame;
+ el('counter').textContent='源帧 '+frame+' / '+slider.max;
+ el('subtitle').textContent=captions?data.words.filter(([a,b])=>a<=frame&&frame<=b).map(w=>w[2]).join(''):'';
+}
+function seek(n){v.pause();show(n);v.currentTime=(frame+.5)/30}
+function tick(){if(!v.paused)show(Math.floor(v.currentTime*30));requestAnimationFrame(tick)}
+el('play').onclick=()=>v.paused?v.play():v.pause();
+v.onplay=()=>el('play').textContent='暂停';
+v.onpause=()=>{el('play').textContent='播放';show(Math.floor(v.currentTime*30))};
+v.onerror=()=>el('subtitle').textContent='无法解码，请用支持 WebM 的浏览器打开完整目录。';
+el('prev').onclick=()=>seek(frame-1);el('next').onclick=()=>seek(frame+1);
+el('speed').onclick=()=>{v.playbackRate=v.playbackRate===1?.5:1;el('speed').textContent=v.playbackRate+'×'};
+el('sub').onclick=()=>{captions=!captions;show(frame)};
+slider.oninput=()=>seek(+slider.value);
+el('save').onclick=()=>{
+ const samples=forms.map(({label,fields})=>({label,...Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.value]))}));
+ const link=document.createElement('a');link.download='记录.json';
+ link.href=URL.createObjectURL(new Blob([JSON.stringify({samples,noDifference:el('same').checked},null,2)],{type:'application/json'}));
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+show(0);tick();
+</script></html>

@@ -1,3 +1,4 @@
+from integration import integration
 import json
 import os
 import subprocess
@@ -101,6 +102,7 @@ class Diagnostics(unittest.TestCase):
                         preview(config, tracks, [0, 1], out)
                     render.assert_not_called()
 
+    @integration('blender')
     def test_known_poses_in_local_preview(self):
         config = os.getenv('AIDIRECTOR_DIAG_TEST_CONFIG')
         names = os.getenv('AIDIRECTOR_RENDER_TEST_NAMES')

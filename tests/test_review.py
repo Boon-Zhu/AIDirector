@@ -1,3 +1,4 @@
+from integration import integration
 import json
 import hashlib
 import os
@@ -18,6 +19,7 @@ class ReviewCLI(unittest.TestCase):
             self.assertFalse((root / 'review').exists())
             self.assertFalse((root / 'private').exists())
 
+    @integration('media')
     def test_synthetic_pairs_produce_review_and_separate_recoverable_mapping(self):
         ffmpeg = os.environ.get('AIDIRECTOR_REVIEW_TEST_FFMPEG')
         font = os.environ.get('AIDIRECTOR_REVIEW_TEST_FONT')

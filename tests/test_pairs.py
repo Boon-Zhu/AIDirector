@@ -1,3 +1,4 @@
+from integration import integration
 import json
 import subprocess
 import sys
@@ -13,6 +14,7 @@ class PairsTests(unittest.TestCase):
             self.assertNotEqual(p.returncode, 0)
             self.assertEqual(json.loads(p.stdout)['status'], 'error')
             self.assertFalse(output.exists())
+    @integration('pairs')
     def test_real_baseline_ignores_changed_notes(self):
         import os
         import numpy as np

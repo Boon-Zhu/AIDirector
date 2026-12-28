@@ -1,3 +1,4 @@
+from integration import integration
 import json
 import os
 import subprocess
@@ -9,6 +10,7 @@ from pathlib import Path
 
 class LdnCliTests(unittest.TestCase):
     @unittest.skipUnless(os.getenv("AIDIRECTOR_LDN_SOURCE"), "requires LDN script features")
+    @integration('official')
     def test_export_visemes_uses_inclusive_word_frames_and_preserves_existing_file(self):
         with tempfile.TemporaryDirectory() as directory:
             timeline = Path(directory) / "timeline.json"
@@ -67,6 +69,7 @@ class LdnCliTests(unittest.TestCase):
             self.assertFalse((root / "motion.npz").exists())
 
     @unittest.skipUnless(os.environ.get("AIDIRECTOR_LDN_TEST_ROOT"), "requires official sample and GPU")
+    @integration('ldn')
     def test_official_sample_produces_finite_63_channel_motion(self):
         import numpy as np
 

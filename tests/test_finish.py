@@ -1,3 +1,4 @@
+from integration import integration
 """Actor finishing operates on a copy of the raw performance."""
 import tempfile
 import unittest
@@ -46,12 +47,15 @@ class FinishingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'timeline length'):
             self.apply(['AA'] * 2)
 
+    @integration('blender')
     def test_finished_blender_scene(self):
         self.check_scene(False)
 
+    @integration('blender')
     def test_stabilized_blender_scene(self):
         self.check_scene(True)
 
+    @integration('blender')
     def test_expression_gain_round_trip_in_blender_and_diagnostics(self):
         self.check_scene(True, gain=True)
 

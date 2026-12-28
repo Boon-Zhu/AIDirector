@@ -1,3 +1,4 @@
+from integration import integration
 import json
 import os
 from pathlib import Path
@@ -9,6 +10,7 @@ import unittest
 
 @unittest.skipUnless(os.environ.get('AIDIRECTOR_LDN_SOURCE'), 'set AIDIRECTOR_LDN_SOURCE for official LDN validation')
 class NotesValidationTest(unittest.TestCase):
+    @integration('official')
     def test_valid_and_invalid_notes_against_timeline(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

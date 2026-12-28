@@ -1,3 +1,4 @@
+from integration import integration
 import json
 import subprocess
 import sys
@@ -32,6 +33,7 @@ class RenderCLI(unittest.TestCase):
             self.assertFalse((root / 'out').exists())
 
 
+    @integration('blender')
     def test_known_poses_in_real_blender_artifacts(self):
         import os
         import numpy as np

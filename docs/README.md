@@ -25,6 +25,8 @@
 
 ## 表情生成模型
 
+[PMX 检查和姿势重放](guides/pmx.md)涵盖单演员检查、静态姿势和已验证运动的局部重放。
+
 [VRoid 补键与 PMX 原生表情映射（#20）](experiments/pmx-arkit.md)记录沃雅妮莎的形变检查、VMD 导出和同帧对照，含样本信息，不放入匿名评审包。
 
 [ARKit 到 MMD 的通道对照](experiments/arkit-mmd-channels.md)汇总现有实现、候选形态键和缺失处理。[沃雅妮莎静态表情试制](experiments/pmx-reference-poses.md)记录三组原生姿势、眉形对照和导演造型与演员适配的分工，含样本信息，不放入匿名评审包。

@@ -1,10 +1,33 @@
 import itertools
 import unittest
 
-from tools.brow_study import candidate, comparison
+from tools.brow_study import candidate, comparison, stronger
 
 
 class BrowStudyTests(unittest.TestCase):
+    def test_stronger_bilateral_travel_and_one_sided_limits(self):
+        self.assertFalse(any(stronger({}).values()))
+        for channel, key in [('browDown', '下'), ('browOuterUp', '怒り')]:
+            one = {channel + 'Left': 1}
+            w = stronger(one)
+            self.assertGreater(w[key + '左'], candidate(one)[key + '左'])
+            self.assertFalse(any(v for k, v in w.items() if not k.endswith('左')))
+        both = stronger(dict(browOuterUpLeft=1, browOuterUpRight=1))
+        self.assertAlmostEqual(both['怒り'] + both['怒り左'], .32 * 46.878 / 12.522)
+        self.assertGreater(both['上'] + both['上左'], 1)
+        raised = stronger(dict(browInnerUp=1))
+        self.assertAlmostEqual(raised['困る'] + raised['困る右'], .32 * 41.526 / 7.537)
+
+    def test_shared_keys_never_exceed_requested_travel(self):
+        names = ['browInnerUp', 'browDownLeft', 'browDownRight', 'browOuterUpLeft', 'browOuterUpRight']
+        for levels in itertools.product((0, .5, 1), repeat=5):
+            values = dict(zip(names, levels))
+            w = stronger(values)
+            self.assertTrue(all(0 <= v <= 1 for v in w.values()))
+            for k, v in candidate(values).items():
+                actual = w[k] + w[k[:-1]]
+                self.assertAlmostEqual(actual, min(v * .32 / .18, 1 + w[k[:-1]]))
+
     def test_same_old_lift_opposite_new_slopes(self):
         poses = comparison()
         self.assertEqual(len(poses), 36)

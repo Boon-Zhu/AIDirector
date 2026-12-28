@@ -3,6 +3,24 @@ from math import isfinite
 
 
 def candidate(values):
+    """Original v1, with only per-side keys."""
+    return {k: min(1., v) for k, v in _targets(values, .18).items()}
+
+
+def stronger(values):
+    """V2. On this actor each bilateral delta equals the sum of both side deltas."""
+    weights = _targets(values, .32)
+    for key in ('怒り', '困る', 'にこり', '上', '下'):
+        # Only allocate shared travel when a side would otherwise clip.
+        left, right = weights[key + '左'], weights[key + '右']
+        shared = min(1., left, right, max(0., max(left, right) - 1.))
+        weights[key] = shared
+        weights[key + '左'] = min(1., left - shared)
+        weights[key + '右'] = min(1., right - shared)
+    return weights
+
+
+def _targets(values, gain):
     """Fit tail minus head first, then mean height, in % of neutral eye width."""
     def channel(key):
         value = values.get(key, 0.)
@@ -15,16 +33,16 @@ def candidate(values):
     for side, suffix in [('Left', '左'), ('Right', '右')]:
         down = channel('browDown' + side)
         outer = channel('browOuterUp' + side)
-        head = .18 * (41.526 * inner - 50.777 * down - 13.357 * outer)
-        tail = .18 * (33.521 * outer - 35.126 * down)
-        steep = min(1., max(0., (tail - head) / 12.522))
-        droop = min(1., max(0., (head - tail) / 7.537))
+        head = gain * (41.526 * inner - 50.777 * down - 13.357 * outer)
+        tail = gain * (33.521 * outer - 35.126 * down)
+        steep = max(0., (tail - head) / 12.522)
+        droop = max(0., (head - tail) / 7.537)
         lift = (head + tail) / 2 + 5.610 * steep + 2.5635 * droop
         weights['怒り' + suffix] = steep
         weights['困る' + suffix] = droop
         weights['にこり' + suffix] = droop
-        weights['上' + suffix] = min(1., max(0., lift / 7.248))
-        weights['下' + suffix] = min(1., max(0., -lift / 15.447))
+        weights['上' + suffix] = max(0., lift / 7.248)
+        weights['下' + suffix] = max(0., -lift / 15.447)
     return weights
 
 

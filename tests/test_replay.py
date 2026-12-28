@@ -22,6 +22,8 @@ class ReplayTests(unittest.TestCase):
             source = root / 'ldn' / 'strata'
             source.mkdir(parents=True)
             (source / 'generate.py').write_text('# source', encoding='utf-8')
+            (source / 'notes.py').write_text('def validate_track(track): pass')
+            (source / 'vocabulary.py').write_text('VOCABULARY = {}')
             for name in ('checkpoint', 'scene', 'names', 'gpt', 'sovits', 'reference'):
                 (root / name).write_bytes(name.encode())
             (root / 'speech.toml').write_text('[speech]\ngpt_weights="gpt"\nsovits_weights="sovits"\nref_audio="reference"\n', encoding='utf-8')
@@ -39,7 +41,7 @@ class ReplayTests(unittest.TestCase):
             timeline = {'n_frames': 30, 'audio_sha256': sha(prepared / 'timeline.wav'), 'manifest_sha256': sha(prepared / 'manifest.json'), 'segments': [{'audio_sha256': sha(prepared / 'dialogue.wav')}], 'script': {}}
             (prepared / 'timeline.json').write_text(json.dumps(timeline), encoding='utf-8')
             notes = root / 'notes.json'
-            notes.write_text('{"hz":30,"n_frames":30}', encoding='utf-8')
+            notes.write_text('{"hz":30,"n_frames":30,"state":[],"event":[]}', encoding='utf-8')
             doc = root / '编排.md'
             doc.write_text('演出安排', encoding='utf-8')
             frozen = root / 'frozen'

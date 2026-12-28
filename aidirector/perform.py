@@ -61,6 +61,8 @@ def freeze(root, notes_path, seeds, documents=(), actor_asset=None):
         raise ValueError('exactly three distinct paired seeds are required')
     if (root / 'plan.json').exists():
         raise ValueError('plan already exists; use a new output directory')
+    from .ldn import check_track
+    check_track(Path(config['ldn_source']).resolve(), notes)
     shutil.copyfile(notes_path, root / 'notes.json')
     assets = [root / x for x in ('input.json', 'config.json', 'manifest.json', 'dialogue.wav', 'dialogue.json', 'timeline.json', 'timeline.wav', 'timeline.script.json', 'notes.json')]
     document_names = {}
@@ -351,5 +353,5 @@ def main(argv=None):
         print(json.dumps({'status': 'ok', 'stage': 'complete', 'video': str(video), 'plan': str(root / 'plan.json')}, ensure_ascii=False))
         return 0
     except Exception as exc:
-        print(json.dumps({'status': 'error', 'stage': stage, 'error': str(exc)}))
+        print(json.dumps({'status': 'error', 'stage': stage, 'error': str(exc), **getattr(exc, "detail", {})}))
         return 1

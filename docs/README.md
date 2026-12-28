@@ -37,6 +37,8 @@
 
 [同源 PMX 的三位演员预检](experiments/pmx-family.md)比较共用键、实际变形幅度和材质差异，含既有样本信息，不放入匿名评审包。
 
+[三位演员共用 v3 眉形映射（#27）](experiments/brow-family.md)对照三段同源重放，记录眉头、眉尾、倾角、遮挡和相邻帧变化。含揭盲信息。
+
 [二次元表演研究笔记](experiments/anime-acting.md)整理漫画符号、THA4 姿势和三维制作案例，提出颜艺与自然运动的混合试验。
 
 [二次元三维表情生成选型](experiments/anime-expression.md)比较 MMD、VRoid 与二维动漫方案，含已有实验结果，不放入匿名评审包。

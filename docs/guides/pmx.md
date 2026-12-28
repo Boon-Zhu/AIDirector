@@ -33,4 +33,6 @@ python -m aidirector pmx render --config .local/pmx.json --actor 0 --frames 0 17
 
 这里的 `--brows v3` 是沃雅妮莎的线性增益版本。它和源运动的 `vrm-v3` 平滑设置分开选择。对照时留意 input 中的 expression_gain。若包含增益，读取的幅度已受其影响。见[实际运动与视频对照](../experiments/brow-replay.md)。
 
+复现[三位演员 v3 同步对照](../experiments/brow-family.md)时，固定 source 和帧区间，用同一条 v3 命令分别替换演员编号和输出目录。逐帧比较报告的 frame、motion、weights，再对照各自的实际变形。奥黛塔、达妮卡直接使用沃雅妮莎的系数，未单独标定。
+
 check 不启动 Blender。render 为每位演员写入编号子目录，report.json 给出图片索引、摘要、相机和测量。用上左和上右顶点按距中线的距离分段，记录内外各三分之一的平均竖向位移和有效点数。结果为骨骼旋转之前的 PMX 单位，不含眼球转动和投影遮挡。缺少眉部键时标为不可测。诊断目录含条件和私有路径，不能交给盲评人。

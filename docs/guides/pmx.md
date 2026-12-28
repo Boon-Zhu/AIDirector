@@ -20,4 +20,16 @@ python -m aidirector pmx render --config .local/pmx.json --actor A --frames 88 8
 
 局部重放需在配置顶层添加 source，包含 names、motion、input 三个文件路径和 input 的已核验 sha256。input 为对应 vrm-v3 的 input.json。源帧从零起算，两端均包含。沿用 tools/pmx_curves.py 的 lower_lids 映射，不重新推理。VMD 另用 `python -m tools.pmx_curves names.json motion.npz output --v3 input.json` 导出。
 
+### 眉形对照（#27）
+
+默认 `--brows lift` 仍用整体升降。实验选项 `v1`、`v2` 仅在沃雅妮莎上标定，须同时指定单个演员和源帧区间。请先核对本地演员编号。命令不按编号判断资产身份。分别输出同一段的两次重放，按报告的 frame 对齐，图片从 0000 开始。只覆盖眉键，沿用已有平滑、头眼、口型和时序，不改变 VMD。
+
+~~~powershell
+python -m aidirector pmx check --config .local/pmx.json --actor 0 --frames 0 170 --brows v2
+python -m aidirector pmx render --config .local/pmx.json --actor 0 --frames 0 170 --brows v1 --out .local/brows-1
+python -m aidirector pmx render --config .local/pmx.json --actor 0 --frames 0 170 --brows v2 --out .local/brows-2
+~~~
+
+对照时留意 input 中的 expression_gain。若包含增益，读取的幅度已受其影响。见[实际运动与视频对照](../experiments/brow-replay.md)。
+
 check 不启动 Blender。render 为每位演员写入编号子目录，report.json 给出图片索引、摘要、相机和测量。用上左和上右顶点按距中线的距离分段，记录内外各三分之一的平均竖向位移和有效点数。结果为骨骼旋转之前的 PMX 单位，不含眼球转动和投影遮挡。缺少眉部键时标为不可测。诊断目录含条件和私有路径，不能交给盲评人。

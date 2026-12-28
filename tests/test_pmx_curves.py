@@ -1,9 +1,14 @@
 import io
+import json
+from pathlib import Path
 import struct
+import tempfile
 import unittest
 
 import numpy as np
 
+from aidirector.perform import digest
+from aidirector.pmx import replay
 from tools.pmx_curves import calibrated_tracks, tracks, write_vmd
 
 
@@ -15,6 +20,36 @@ class PmxCurvesTests(unittest.TestCase):
                       'browDownLeft browDownRight browOuterUpLeft browOuterUpRight '
                       'eyeSquintLeft eyeSquintRight').split()
         self.motion = np.zeros((2, 63))
+
+    def test_replay_brow_variants_only_change_brow_keys(self):
+        names = self.names + [f'other{i}' for i in range(52 - len(self.names))]
+        self.motion[1, names.index('browOuterUpLeft')] = 1.1
+        self.motion[1, names.index('eyeBlinkLeft')] = .6
+        self.motion[1, names.index('jawOpen')] = .2
+        self.motion[1, 62] = .08
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / 'names.json').write_text(json.dumps(dict(names=names, hz=30)))
+            np.savez(base / 'raw.npz', x=self.motion)
+            src = dict(names='names.json', motion='raw.npz', input='input.json')
+            hashes = {k: digest(base / src[k]) for k in ('motion', 'names')}
+            path = base / src['input']
+            path.write_text(json.dumps(dict(names=names, finish='vrm-v3', gaze_scale=1.5,
+                                            motion=self.motion.tolist(), sha256=hashes)))
+            src['sha256'] = digest(path)
+            original = replay(base, src, (1, 1))[0]
+            for version, expected in [('v1', .674), ('v2', 1.)]:
+                pose, = replay(base, src, (1, 1), brows=version)
+                self.assertEqual(pose['frame'], 1)
+                self.assertEqual(pose['motion'], original['motion'])
+                self.assertAlmostEqual(pose['weights']['怒り左'], expected, places=3)
+                self.assertEqual(pose['weights']['怒り右'], 0)
+                for key, value in original['weights'].items():
+                    if key not in ('上左', '下左', '上右', '下右'):
+                        self.assertEqual(pose['weights'][key], value)
+            path.write_text(path.read_text() + ' ')
+            with self.assertRaisesRegex(ValueError, 'source mismatch'):
+                replay(base, src, (0, 1), brows='v2')
 
     def test_blink_and_wink_share_budget(self):
         self.motion[:, self.names.index('eyeBlinkLeft')] = [1, .2]

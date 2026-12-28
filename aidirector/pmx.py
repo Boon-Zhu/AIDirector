@@ -12,7 +12,7 @@ from .pmx_model import parse, brow_change
 from .render import load_motion
 
 
-def replay(base, source, span):
+def replay(base, source, span, *, brows='lift'):
     from tools.pmx_curves import calibrated_tracks
     names, raw = load_motion(base / source['names'], base / source['motion'])
     path = base / source['input']
@@ -28,8 +28,16 @@ def replay(base, source, span):
     scale = data['gaze_scale']
     tracks = calibrated_tracks(names, motion, lower_lids=True, gaze_scale=scale)['weights']
     motion[:, 61:] *= scale
-    return [dict(name=f'frame-{i}', frame=i, motion=motion[i].tolist(),
-                 weights={k: seq[i] for k, seq in tracks.items()}) for i in range(first, last + 1)]
+    poses = [dict(name=f'frame-{i}', frame=i, motion=motion[i].tolist(),
+                  weights={k: seq[i] for k, seq in tracks.items()}) for i in range(first, last + 1)]
+    if brows != 'lift':
+        from tools.brow_study import candidate, stronger
+        mapping = {'v1': candidate, 'v2': stronger}[brows]
+        for pose in poses:
+            channels = dict(zip(names, np.clip(pose['motion'][:52], 0, 1)))
+            # Both variants replace all four lift keys, including zero weights.
+            pose['weights'].update(mapping(channels))
+    return poses
 
 
 def prepare(actor, path, poses):
@@ -101,14 +109,18 @@ def main(argv=None):
     p.add_argument('--config', type=Path, required=True)
     p.add_argument('--actor')
     p.add_argument('--frames', type=int, nargs=2)
+    p.add_argument('--brows', choices=('lift', 'v1', 'v2'), default='lift',
+                   help='Replay only. Experimental v1/v2 for the selected actor (#27).')
     p.add_argument('--out', type=Path)
     args = p.parse_args(argv)
     current = None
     try:
         base = args.config.resolve().parent
         data = json.loads(args.config.read_bytes())
+        if args.brows != 'lift' and not (args.frames and args.actor):
+            raise ValueError('experimental brows require --frames and --actor')
         if args.frames:
-            poses = replay(base, data['source'], args.frames)
+            poses = replay(base, data['source'], args.frames, brows=args.brows)
             source = data['source']['sha256']
         else:
             manifest = base / data['poses']
@@ -127,6 +139,8 @@ def main(argv=None):
             current = actor['id']
             job, eye = prepare(actor, (base / actor['file']).resolve(), [dict(x) for x in poses])
             job['source_sha256'] = source
+            if args.brows != 'lift':
+                job['mapping'] = 'pmx-family-v1+brows-' + args.brows
             if args.action == 'render':
                 root = args.out.resolve() / str(i)
                 root.mkdir()

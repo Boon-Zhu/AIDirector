@@ -74,3 +74,9 @@ python -m aidirector diagnose --before stabilized-brows/input.json --after gain1
 对每个启用的通道，取完整片段的中位数 m，将每帧 x 变为 `m + gain * (x - m)`，随后限制到 [0, 1]。左右独立计算。对照组与增强版使用同一份原始运动、配置、视素和时间轴。头颈、视线、眨眼、睁眼、脸颊和嘴部沿用 vrm-v3。片段内持续存在的动作可能接近中位数，增益也会放大短暂突变。
 
 `finish` 仍为 `vrm-v3`。启用增强后，`input.json`、Blender 的 `report.json` 和诊断的相应轨道提供 `expression_gain`，记录倍率、各启用通道的中位数与超出上下限的帧数。增益阶段的截断计入 `below_zero` 和 `above_one`，与后续 Blender 的 `clamped_values` 分开。局部预览直接使用已保存的结果，不会按截取区间重新计算。详细依据见[表情显示增益](../experiments/ldn-display-gain.md)。
+
+## 曲线与演员适配
+
+temporal.py 在 30 FPS 的 LDN 通道空间计算音频能量、对称平滑和旋转正交化。finish.py 提供当前演员的视素目标、嘴形混合系数、固定躯干策略与表情增益。原始路径不应用这些修正。rig_blender.py 将相机空间旋转按骨骼静止基底转换，在相机空间分给颈部后只把剩余旋转交给头部。眼骨轴、皮肤材质与绑定属于演员设置。
+
+诊断顺序为原始 NPZ、input.json 的 motion、performance.blend 中的实际骨骼与网格，最后核对成片。report.json 记录 processing、输入摘要、平移和视线比例、实际采样数及可选颈部分配。帧号从源数据的 0 对应到 Blender 的 1。

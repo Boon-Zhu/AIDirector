@@ -58,6 +58,8 @@ def main(argv=None):
     p.add_argument('--audio', help='mono PCM16 timeline for actor finishing')
     p.add_argument('--stabilize', action='store_true', help='smooth eyes and share rotation with the neck')
     p.add_argument('--smooth-brows', action='store_true', help='also smooth the five brow channels with --stabilize')
+    p.add_argument('--brow-gain', type=float, default=1., help='brow display gain after --smooth-brows (>=1)')
+    p.add_argument('--squint-gain', type=float, default=1., help='squint display gain after --smooth-brows (>=1)')
     a = p.parse_args(argv)
     try:
         config = tomllib.loads(Path(a.config).read_text(encoding='utf-8'))['render']
@@ -65,6 +67,9 @@ def main(argv=None):
             if not Path(config[key]).is_file():
                 raise ValueError(f'render.{key} file not found: {config[key]}')
         names, motion = load_motion(a.names, a.motion)
+        enhance = a.brow_gain != 1 or a.squint_gain != 1
+        if enhance and not a.smooth_brows:
+            raise ValueError('expression gain requires --smooth-brows')
         if a.smooth_brows and not a.stabilize:
             raise ValueError('--smooth-brows requires --stabilize')
         if a.stabilize and not a.visemes:
@@ -77,6 +82,9 @@ def main(argv=None):
             motion = finish_motion(motion, names, visemes, a.audio)
             if a.stabilize:
                 motion = stabilize_motion(motion, names, smooth_brows=a.smooth_brows)
+            if enhance:
+                from aidirector.finish import expression_gain
+                motion, gain = expression_gain(motion, names, brow=a.brow_gain, squint=a.squint_gain)
         motion = motion.tolist()
         translation_scale = float(config['translation_scale'])
         gaze_scale = float(config['gaze_scale'])
@@ -99,6 +107,8 @@ def main(argv=None):
                 payload['neck_share'] = .28
             if a.smooth_brows:
                 payload['finish'] = 'vrm-v3'
+            if enhance:
+                payload['expression_gain'] = gain
             payload['cuda'] = config.get('cuda', False)
         video = render_video(config, output, payload)
         print(json.dumps({'status': 'ok', 'frames': len(motion), 'fps': 30, 'video': str(video), 'scene': str(output / 'performance.blend'), 'report': str(output / 'report.json')}, ensure_ascii=False))

@@ -61,3 +61,16 @@ python -m aidirector render --config render.toml --motion motion.npz --names nam
 ### 单独平滑眉毛
 
 在 `--stabilize` 后追加 `--smooth-brows`，另选输出目录，导出 `vrm-v3`。不加此参数可复现上一轮的头眼修正版。左右眉下压、左右眉尾上扬和眉心上扬各自做标准差为 2.1 帧的对称高斯平滑。持续的左右眉差异不做平均，短促的挑眉可能变弱。眼皮、视线、嘴部和头颈沿用 `vrm-v2`。复看时应同时检查眉毛抽动和有意皱眉的可读性。
+
+### 可选的眉眼增益
+
+在 vrm-v3 完成时间平滑后，用两个独立参数控制五路眉形和左右眯眼。两者默认均为 1.0，保持原曲线。大于 1 的设置要求同时使用 `--stabilize --smooth-brows`，以及该版所需的视素和音频。倍率必须是大于或等于 1 的有限数。每次用新的输出目录。
+
+```powershell
+python -m aidirector render --config render.toml --motion motion.npz --names names.json --visemes visemes.json --audio timeline.wav --stabilize --smooth-brows --brow-gain 1.3 --squint-gain 1.3 --out gain13
+python -m aidirector diagnose --before stabilized-brows/input.json --after gain13/input.json --out compare13
+```
+
+对每个启用的通道，取完整片段的中位数 m，将每帧 x 变为 `m + gain * (x - m)`，随后限制到 [0, 1]。左右独立计算。对照组与增强版使用同一份原始运动、配置、视素和时间轴。头颈、视线、眨眼、睁眼、脸颊和嘴部沿用 vrm-v3。片段内持续存在的动作可能接近中位数，增益也会放大短暂突变。
+
+`finish` 仍为 `vrm-v3`。启用增强后，`input.json`、Blender 的 `report.json` 和诊断的相应轨道提供 `expression_gain`，记录倍率、各启用通道的中位数与超出上下限的帧数。增益阶段的截断计入 `below_zero` 和 `above_one`，与后续 Blender 的 `clamped_values` 分开。局部预览直接使用已保存的结果，不会按截取区间重新计算。详细依据见[表情显示增益](../experiments/ldn-display-gain.md)。

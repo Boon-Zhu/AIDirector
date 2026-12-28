@@ -22,6 +22,13 @@ class NotesValidationTest(unittest.TestCase):
             result = run()
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertEqual(json.loads(result.stdout)['status'], 'ok')
+            track['state'] = [dict(family='eyelid', layer='state', t=[0, .1, .2, .3],
+                                   level='slight', dir='widened', value=.24)]
+            result = run()
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(json.loads(result.stdout)['expected_sign'], '-')
+            track['state'][0]['value'] = -.24
+            self.assertEqual(run().returncode, 0)
             track['n_frames'] = 89
             result = run()
             self.assertNotEqual(result.returncode, 0)

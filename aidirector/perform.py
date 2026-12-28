@@ -61,6 +61,8 @@ def freeze(root, notes_path, seeds, documents=(), actor_asset=None):
         raise ValueError('exactly three distinct paired seeds are required')
     if (root / 'plan.json').exists():
         raise ValueError('plan already exists; use a new output directory')
+    from .ldn import check_track
+    check_track(Path(config['ldn_source']).resolve(), notes)
     shutil.copyfile(notes_path, root / 'notes.json')
     assets = [root / x for x in ('input.json', 'config.json', 'manifest.json', 'dialogue.wav', 'dialogue.json', 'timeline.json', 'timeline.wav', 'timeline.script.json', 'notes.json')]
     document_names = {}
@@ -107,17 +109,28 @@ def verify(root):
     return plan
 
 
-def execute(root, inputs, config, seed, condition='directed', reuse_motion=False):
-    if not reuse_motion:
-        write(root / 'stage.json', {'stage': 'ldn'})
-        invoke(root, 'ldn', [sys.executable, '-m', 'aidirector', 'ldn', 'generate', '--config', config['ldn_config'], '--checkpoint', config['checkpoint'], '--notes', str(inputs / 'notes.json'), '--script', str(inputs / 'timeline.script.json'), '--out', str(root / 'motion.npz'), '--seed', str(seed), '--condition', condition])
-    write(root / 'stage.json', {'stage': 'render'})
-    invoke(root, 'render', [sys.executable, '-m', 'aidirector', 'render', '--config', config['render_config'], '--motion', str(root / 'motion.npz'), '--names', config['names'], '--out', str(root / 'render')])
+def generate_motion(root, inputs, config, seed, condition):
+    write(root / 'stage.json', {'stage': 'ldn'})
+    invoke(root, 'ldn', [sys.executable, '-m', 'aidirector', 'ldn', 'generate',
+                         '--config', config['ldn_config'], '--checkpoint', config['checkpoint'],
+                         '--notes', str(inputs / 'notes.json'), '--script', str(inputs / 'timeline.script.json'),
+                         '--out', str(root / 'motion.npz'), '--seed', str(seed), '--condition', condition])
+
+
+def mux(root, inputs, config):
     timeline = json.loads((inputs / 'timeline.json').read_text(encoding='utf-8'))
     video = root / 'performance.mp4'
     write(root / 'stage.json', {'stage': 'mux'})
     invoke(root, 'mux', [config['ffmpeg'], '-n', '-i', str(root / 'render' / 'performance.mp4'), '-i', str(inputs / 'timeline.wav'), '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-t', str(timeline['n_frames'] / 30), str(video)])
     return video
+
+
+def execute(root, inputs, config, seed, condition='directed', reuse_motion=False):
+    if not reuse_motion:
+        generate_motion(root, inputs, config, seed, condition)
+    write(root / 'stage.json', {'stage': 'render'})
+    invoke(root, 'render', [sys.executable, '-m', 'aidirector', 'render', '--config', config['render_config'], '--motion', str(root / 'motion.npz'), '--names', config['names'], '--out', str(root / 'render')])
+    return mux(root, inputs, config)
 
 
 def load_pairs(root):
@@ -340,5 +353,5 @@ def main(argv=None):
         print(json.dumps({'status': 'ok', 'stage': 'complete', 'video': str(video), 'plan': str(root / 'plan.json')}, ensure_ascii=False))
         return 0
     except Exception as exc:
-        print(json.dumps({'status': 'error', 'stage': stage, 'error': str(exc)}))
+        print(json.dumps({'status': 'error', 'stage': stage, 'error': str(exc), **getattr(exc, "detail", {})}))
         return 1

@@ -14,6 +14,7 @@
 | 确定字级时间戳，合入戏剧停顿 | [中文语音强制对齐](guides/align.md) | [0003 表演时间轴](adr/0003-speech-timing.md) |
 | 冻结实验计划、恢复批次或独立重放 | [制作与重放](guides/perform.md) | [0004 冻结实验计划](adr/0004-freeze-performance-plan.md) |
 | 渲染成片，定位异常帧或比较修正版 | [Blender 渲染](guides/render.md) · [运动诊断与局部预览](guides/diagnose.md) | [0002 Windows 运行环境隔离](adr/0002-isolate-windows-runtimes.md) |
+| 批量比较导演条件、后处理、增益或演员场景 | [批量对照实验](guides/experiment.md) | [0004 冻结实验计划](adr/0004-freeze-performance-plan.md) · [0005 配对实验](adr/0005-paired-director-notes.md) |
 | 生成配对样本，导出匿名评审包 | [配对制作](guides/perform.md) · [匿名评审](guides/review.md) | [0005 配对实验](adr/0005-paired-director-notes.md) |
 
 ## 设备与性能

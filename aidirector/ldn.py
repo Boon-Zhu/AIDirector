@@ -28,7 +28,7 @@ def main(argv=None):
         print(json.dumps(result, ensure_ascii=False))
         return 0
     except Exception as exc:
-        print(json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False))
+        print(json.dumps({"status": "error", "error": str(exc), **getattr(exc, "detail", {})}, ensure_ascii=False))
         return 1
 
 
@@ -51,17 +51,45 @@ def export_visemes(args):
     return {"status": "ok", "frames": frames, "output": str(out)}
 
 
-def validate_notes(args):
-    source = Path(args.source).resolve()
+class DirectionError(ValueError):
+    def __init__(self, **detail):
+        self.detail = detail
+        super().__init__("explicit value contradicts LDN direction")
+
+
+def check_directions(track, vocabulary):
+    vocab = vocabulary.VOCABULARY
+    for layer in ("state", "event"):
+        for index, entry in enumerate(track[layer]):
+            value = entry.get("value")
+            if value is None or "dir" not in entry:
+                continue
+            spec = vocab["families"][entry["family"]]
+            axis = vocabulary.entry_timeline(entry, vocab).partition(".")[2] or None
+            sign = vocabulary._entry_sign(entry, spec, axis)
+            component = value[spec["axes"].index(axis)] if isinstance(value, list) else value
+            if component * sign < 0:
+                raise DirectionError(layer=layer, index=index, family=entry["family"],
+                                     direction=entry["dir"], axis=axis, value=value,
+                                     expected_sign="+" if sign > 0 else "-")
+
+
+def check_track(source, track):
     if not (source / "strata" / "notes.py").is_file():
         raise FileNotFoundError(f"LDN source not found: {source}")
     sys.path.insert(0, str(source))
-    from strata import notes as official_notes
+    from strata import notes, vocabulary
+    notes.validate_track(track)
+    check_directions(track, vocabulary)
+
+
+def validate_notes(args):
+    source = Path(args.source).resolve()
     track = json.loads(Path(args.notes).read_text(encoding="utf-8"))
     timeline = json.loads(Path(args.timeline).read_text(encoding="utf-8"))
     if timeline.get("hz") != 30 or track.get("hz") != 30 or track.get("n_frames") != timeline.get("n_frames"):
         raise ValueError("notes must match aligned timeline at 30 FPS")
-    official_notes.validate_track(track)
+    check_track(source, track)
     return {"status": "ok", "notes": str(Path(args.notes).resolve()), "n_frames": track["n_frames"]}
 
 
@@ -78,7 +106,8 @@ def run(args):
     source = source.resolve()
     if not (source / "strata" / "generate.py").is_file():
         raise FileNotFoundError(f"LDN source not found: {source}")
-    sys.path.insert(0, str(source))
+    notes = json.loads(paths["notes"].read_text(encoding="utf-8"))
+    check_track(source, notes)
     try:
         import numpy as np
         import torch
@@ -87,7 +116,6 @@ def run(args):
         raise RuntimeError(f"Missing LDN dependency: {exc}. Install official requirements in the project environment.") from exc
     if args.device.startswith("cuda") and not torch.cuda.is_available():
         raise RuntimeError("CUDA device unavailable; install a CUDA-enabled PyTorch and check the NVIDIA driver")
-    notes = json.loads(paths["notes"].read_text(encoding="utf-8"))
     script = json.loads(paths["script"].read_text(encoding="utf-8"))
     frames = notes["n_frames"]
     if not isinstance(frames, int) or isinstance(frames, bool) or frames <= 0:

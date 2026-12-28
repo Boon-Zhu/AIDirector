@@ -28,7 +28,8 @@ class Experiments(unittest.TestCase):
         self.config = {'ldn_source': str(self.inputs)}
         for key in ['ldn_config', 'checkpoint', 'render_config', 'names']:
             path = self.inputs / key
-            path.write_text(key)
+            if key not in ('names', 'render_config'):
+                path.write_text(key)
             self.config[key] = str(path)
         (self.inputs / 'scene.blend').write_bytes(b'scene')
         Path(self.config['render_config']).write_text("[render]\nscene='scene.blend'\n")

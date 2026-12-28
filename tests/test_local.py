@@ -36,6 +36,16 @@ class LocalChecks(unittest.TestCase):
             self.assertIn('unchecked', {r['status'] for r in json.loads(result.stdout)['checks']})
             self.assertEqual(subprocess.run(cmd + ['project'], capture_output=True).returncode, 0)
 
+    def test_actor_failure_does_not_print_paths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp) / 'local.toml'
+            config.write_text("[local]\npmx='SECRET_ACTOR.json'")
+            result = subprocess.run([sys.executable, '-m', 'aidirector', 'doctor',
+                                     '--config', config, '--stage', 'pmx'], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertNotIn('SECRET_ACTOR', result.stdout)
+            self.assertIn('actor assets', result.stdout)
+
     def test_selected_suite_cannot_silently_skip(self):
         env = os.environ.copy()
         env.pop('AIDIRECTOR_LDN_SOURCE', None)

@@ -13,6 +13,7 @@ ldn_root = 'ldn'
 nltk = 'ldn/nltk_data'
 plan = 'replay/final-plan/plan.json'
 font = 'assets/font.ttf'
+pmx = 'pmx.json'
 ```
 
 ```powershell
@@ -24,4 +25,4 @@ python -m aidirector test --config .local/maintenance.toml --suite ldn pairs
 
 official 只调官方源码。ldn 使用 ldn_root 下的官方样例、配置和权重，pairs 使用已核验的三种子冻结计划，两组都会实际调用 GPU。blender 渲染已知姿势，media 用 FFmpeg 合成短片。未提供的测试配置项沿用已有环境变量。
 
-doctor 默认列出全部阶段，仅项目环境决定退出码。显式指定 project、ldn、align、speech、render、media 后，所选阶段缺失或未检查也失败。仅本机排查时加 --private 核对解释器与工作树路径。端口可连不代表语音已合成，编码器在清单中也不保证驱动可用。
+doctor 默认列出全部阶段，仅项目环境决定退出码。显式指定 project、ldn、align、speech、render、media、pmx 后，所选阶段缺失或未检查也失败。仅本机排查时加 --private 核对解释器与工作树路径。pmx 读取[演员清单](pmx.md)并检查相对贴图与 Pillow，不启动 Blender。media 检查同目录 ffprobe 和播放器编码器。端口可连不代表语音已合成，编码器在清单中也不保证驱动可用。

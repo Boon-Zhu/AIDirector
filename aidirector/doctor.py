@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 from .local import ROOT, settings
 
-STAGES = ('project', 'ldn', 'speech', 'align', 'render', 'media')
+STAGES = ('project', 'ldn', 'speech', 'align', 'render', 'media', 'pmx')
 
 
 def section(file, key):
@@ -42,6 +42,19 @@ def service(config):
         return False
 
 
+def actor_assets(file):
+    if not file:
+        return None
+    try:
+        from .pmx import prepare
+        actors = json.loads(file.read_bytes())['actors']
+        for actor in actors:
+            prepare(actor, (file.parent / actor['file']).resolve(), [])
+        return bool(actors)
+    except (ImportError, OSError, ValueError, KeyError, TypeError, IndexError):
+        return False
+
+
 def diagnose(local, stages):
     rows = []
 
@@ -56,7 +69,7 @@ def diagnose(local, stages):
 
     exe = Path(sys.executable).resolve()
     check('project', 'checkout', ROOT == Path.cwd().resolve(), 'Run from the active worktree root')
-    check('project', 'python', exe == local.get('python', exe) and sys.version_info >= (3, 11),
+    check('project', 'python', exe == local.get('python', exe) and sys.version_info[:2] == (3, 12),
           'Use the configured project Python')
     check('project', 'numpy', importlib.util.find_spec('numpy') is not None, 'Install project requirements')
     if 'ldn' in stages:
@@ -81,11 +94,19 @@ def diagnose(local, stages):
             item = render.get(name)
             file('render', name, Path(item).resolve() if item else None)
         file('render', 'names', local.get('names'))
+    if 'pmx' in stages:
+        check('pmx', 'actor assets', actor_assets(local.get('pmx')),
+              'Check the PMX manifest, pivots and relative textures with pmx check')
+        check('pmx', 'Pillow', importlib.util.find_spec('PIL') is not None,
+              'Install Pillow in the project environment for pose rendering')
     if 'media' in stages:
         file('media', 'font', local.get('font'))
         if file('media', 'ffmpeg', local.get('ffmpeg')):
-            check('media', 'mpeg4 listed', probe([local['ffmpeg'], '-encoders'], 'mpeg4'),
-                  'Check FFmpeg encoders. Actual encoding requires the media suite')
+            ffmpeg = local['ffmpeg']
+            file('media', 'ffprobe', ffmpeg.with_name('ffprobe' + ffmpeg.suffix))
+            for codec in ('mpeg4', 'libvpx', 'libopus'):
+                check('media', codec + ' listed', probe([ffmpeg, '-encoders'], codec),
+                      'Check FFmpeg encoders. Actual encoding requires the media suite')
     return rows
 
 

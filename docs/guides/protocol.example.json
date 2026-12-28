@@ -1,0 +1,18 @@
+{
+  "version": "synthetic-v1",
+  "actor": "fixture-A",
+  "order": ["v3", "mapping", "rig"],
+  "factor": "brow_mapping",
+  "baseline": {"brow_mapping":"lift","gain":1.0,"lid_mix":true,"follow":true},
+  "trial": {"brow_mapping":"shape","gain":1.0,"lid_mix":true,"follow":true},
+  "expected": "合成左眉眉头高于眉尾，其余通道保持不变",
+  "rollback": "方向相反、非目标通道变化或中性姿势漂移",
+  "metrics": [
+    {"name":"brow","region":"左眉内外各三分之一","scale":"PMX 竖向单位",
+     "thresholds":[0.01],"basis":"合成夹具预设高差 0.02 的一半，仅验证流程"},
+    {"name":"pupil","region":"左右眼分开","scale":"遮罩亮像素数",
+     "thresholds":[8,16,32],"basis":"仅演示多阈值敏感性，真实机位另行标定",
+     "resolution":[512,512],"mask":"synthetic-v1","valid_frames":"逐帧记录有效数和遮挡原因",
+     "closure_rule":"主动闭眼单列，刘海遮挡单列"}
+  ]
+}

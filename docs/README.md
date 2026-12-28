@@ -19,6 +19,8 @@
 | 批量比较导演条件、后处理、增益或演员场景 | [批量对照实验](guides/experiment.md) | [0004 冻结实验计划](adr/0004-freeze-performance-plan.md) · [0005 配对实验](adr/0005-paired-director-notes.md) |
 | 生成配对样本，导出匿名评审包 | [配对制作](guides/perform.md) · [匿名评审](guides/review.md) | [0005 配对实验](adr/0005-paired-director-notes.md) |
 
+[演员适配验证集](guides/validation.md)说明如何划分独立片段、冻结单因素对照方案并复核输入。
+
 ## 设备与性能
 
 [轻薄本与移动设备推理调查（#18）](experiments/hardware-feasibility.md)汇总现有权重、历史耗时、移动 NPU 证据和实测建议。

@@ -31,11 +31,11 @@ def replay(base, source, span, *, brows='lift'):
     poses = [dict(name=f'frame-{i}', frame=i, motion=motion[i].tolist(),
                   weights={k: seq[i] for k, seq in tracks.items()}) for i in range(first, last + 1)]
     if brows != 'lift':
-        from tools.brow_study import candidate, stronger
-        mapping = {'v1': candidate, 'v2': stronger}[brows]
+        from tools.brow_study import candidate, linear, stronger
+        mapping = {'v1': candidate, 'v2': stronger, 'v3': linear}[brows]
         for pose in poses:
             channels = dict(zip(names, np.clip(pose['motion'][:52], 0, 1)))
-            # Both variants replace all four lift keys, including zero weights.
+            # Replace all four lift keys, including zero weights.
             pose['weights'].update(mapping(channels))
     return poses
 
@@ -109,8 +109,8 @@ def main(argv=None):
     p.add_argument('--config', type=Path, required=True)
     p.add_argument('--actor')
     p.add_argument('--frames', type=int, nargs=2)
-    p.add_argument('--brows', choices=('lift', 'v1', 'v2'), default='lift',
-                   help='Replay only. Experimental v1/v2 for the selected actor (#27).')
+    p.add_argument('--brows', choices=('lift', 'v1', 'v2', 'v3'), default='lift',
+                   help='Replay only. Experimental v1/v2/v3 for the selected actor (#27).')
     p.add_argument('--out', type=Path)
     args = p.parse_args(argv)
     current = None

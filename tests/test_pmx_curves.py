@@ -38,7 +38,7 @@ class PmxCurvesTests(unittest.TestCase):
                                             motion=self.motion.tolist(), sha256=hashes)))
             src['sha256'] = digest(path)
             original = replay(base, src, (1, 1))[0]
-            for version, expected in [('v1', .674), ('v2', 1.)]:
+            for version, expected in [('v1', .674), ('v2', 1.), ('v3', 1.)]:
                 pose, = replay(base, src, (1, 1), brows=version)
                 self.assertEqual(pose['frame'], 1)
                 self.assertEqual(pose['motion'], original['motion'])

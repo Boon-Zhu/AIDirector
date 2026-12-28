@@ -1,10 +1,32 @@
 import itertools
 import unittest
 
-from tools.brow_study import candidate, comparison, stronger
+from tools.brow_study import candidate, comparison, linear, stronger
 
 
 class BrowStudyTests(unittest.TestCase):
+    def test_linear_height_and_tilt_are_independent(self):
+        self.assertFalse(any(linear({}).values()))
+        for inner, down, outer in itertools.product((0, .2, .4), (0, .3, .75), (0, .15, .3)):
+            w = linear(dict(browInnerUp=inner, browDownLeft=down, browDownRight=down,
+                            browOuterUpLeft=outer, browOuterUpRight=outer))
+            self.assertTrue(all(0 <= v <= 1 for v in w.values()))
+            for side in '左右':
+                up, lower, steep, droop, arch = (
+                    w[key] + w[key + side] for key in ('上', '下', '怒り', '困る', 'にこり'))
+                lift = 7.248 * up - 15.447 * lower
+                head = lift - 11.871 * steep + .718 * droop + .487 * arch
+                tail = lift + .651 * steep - 4.823 * droop - 1.509 * arch
+                self.assertAlmostEqual((head + tail) / 2, .32 * (
+                    20.763 * inner - 42.9515 * 2.1 * down + 10.082 * 1.6 * outer))
+                self.assertAlmostEqual(tail - head, .32 * 1.08 * (
+                    -41.526 * inner + 15.651 * down + 46.878 * outer))
+
+    def test_linear_unilateral_limit_does_not_move_other_side(self):
+        weights = linear({'browDownRight': 1.})
+        self.assertEqual(weights['下右'], 1.)
+        self.assertFalse(any(v for k, v in weights.items() if not k.endswith('右')))
+
     def test_stronger_bilateral_travel_and_one_sided_limits(self):
         self.assertFalse(any(stronger({}).values()))
         for channel, key in [('browDown', '下'), ('browOuterUp', '怒り')]:

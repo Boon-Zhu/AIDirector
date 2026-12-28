@@ -1,4 +1,4 @@
-"""Static #27 experiment for 沃雅妮莎 only. No change to playback or VMD."""
+"""Experimental #27 brow mappings for 沃雅妮莎. VMD is unchanged."""
 from math import isfinite
 
 
@@ -9,7 +9,15 @@ def candidate(values):
 
 def stronger(values):
     """V2. On this actor each bilateral delta equals the sum of both side deltas."""
-    weights = _targets(values, .32)
+    return _share(_targets(values, .32))
+
+
+def linear(values):
+    """V3. Scale height contributions independently of the tilt signal."""
+    return _share(_targets(values, .32, down_height=2.1, outer_height=1.6, tilt=1.08))
+
+
+def _share(weights):
     for key in ('怒り', '困る', 'にこり', '上', '下'):
         # Only allocate shared travel when a side would otherwise clip.
         left, right = weights[key + '左'], weights[key + '右']
@@ -20,7 +28,7 @@ def stronger(values):
     return weights
 
 
-def _targets(values, gain):
+def _targets(values, gain, *, down_height=1., outer_height=1., tilt=1.):
     """Fit tail minus head first, then mean height, in % of neutral eye width."""
     def channel(key):
         value = values.get(key, 0.)
@@ -35,9 +43,13 @@ def _targets(values, gain):
         outer = channel('browOuterUp' + side)
         head = gain * (41.526 * inner - 50.777 * down - 13.357 * outer)
         tail = gain * (33.521 * outer - 35.126 * down)
-        steep = max(0., (tail - head) / 12.522)
-        droop = max(0., (head - tail) / 7.537)
-        lift = (head + tail) / 2 + 5.610 * steep + 2.5635 * droop
+        mean = (head + tail) / 2
+        # Extra translation only. Preserve the original inner-up contribution.
+        mean += gain * ((outer_height - 1) * 10.082 * outer
+                        - (down_height - 1) * 42.9515 * down)
+        steep = max(0., (tail - head) * tilt / 12.522)
+        droop = max(0., (head - tail) * tilt / 7.537)
+        lift = mean + 5.610 * steep + 2.5635 * droop
         weights['怒り' + suffix] = steep
         weights['困る' + suffix] = droop
         weights['にこり' + suffix] = droop

@@ -33,6 +33,8 @@
 
 [ARKit 到 MMD 的通道对照](experiments/arkit-mmd-channels.md)汇总现有实现、候选形态键和缺失处理。[沃雅妮莎静态表情试制](experiments/pmx-reference-poses.md)记录三组原生姿势、眉形对照和导演造型与演员适配的分工，含样本信息，不放入匿名评审包。
 
+[沃雅妮莎眉形对照（#27）](experiments/brow-study.md)记录默认人物与 PMX 的单键、组合边界及静态映射候选。
+
 [同源 PMX 的三位演员预检](experiments/pmx-family.md)比较共用键、实际变形幅度和材质差异，含既有样本信息，不放入匿名评审包。
 
 [二次元表演研究笔记](experiments/anime-acting.md)整理漫画符号、THA4 姿势和三维制作案例，提出颜艺与自然运动的混合试验。

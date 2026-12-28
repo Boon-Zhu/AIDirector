@@ -2,32 +2,32 @@
 
 首次搭建环境，从[项目 README](../README.md) 的 LDN 安装步骤开始。核对剧本、表演时间和评审术语时查[术语表](../GLOSSARY.md)。
 
-[本地测试与环境诊断](guides/local.md)说明如何跨工作树共享配置、选择测试和核对运行环境。
-
 ## 制作与排查
 
-按任务选择操作指南。修改实现时，同时查阅右栏的架构决策记录（ADR）。
+表中的命令接在 `python -m aidirector` 后。用 `--help` 查看参数。修改实现时，同时查阅右栏的架构决策记录（ADR）。
 
-| 要做的事 | 操作指南 | 相关决策 |
+| 要做的事 | 命令与操作指南 | 相关决策 |
 | --- | --- | --- |
-| 从原始剧本编排表演，调用 CLI | [AI Director Skill](../skills/ai-director/SKILL.md) · [有声表演](guides/perform.md) | [0001 Agent、Skill 与 CLI 的分工](adr/0001-agent-cli-boundary.md) |
-| 接入三维演员，验证形态键和场景 | [三维演员校验](guides/actor.md) | [0002 Windows 运行环境隔离](adr/0002-isolate-windows-runtimes.md) |
-| 启动 GPT-SoVITS，生成并核听 WAV | [本地语音合成](guides/speech.md) | [0002 Windows 运行环境隔离](adr/0002-isolate-windows-runtimes.md) |
-| 确定字级时间戳，合入戏剧停顿 | [中文语音强制对齐](guides/align.md) | [0003 表演时间轴](adr/0003-speech-timing.md) |
-| 冻结实验计划、恢复批次或独立重放 | [制作与重放](guides/perform.md) | [0004 冻结实验计划](adr/0004-freeze-performance-plan.md) |
-| 渲染成片，定位异常帧或比较修正版 | [Blender 渲染](guides/render.md) · [运动诊断与局部预览](guides/diagnose.md) | [0002 Windows 运行环境隔离](adr/0002-isolate-windows-runtimes.md) |
-| 批量比较导演条件、后处理、增益或演员场景 | [批量对照实验](guides/experiment.md) | [0004 冻结实验计划](adr/0004-freeze-performance-plan.md) · [0005 配对实验](adr/0005-paired-director-notes.md) |
-| 生成配对样本，导出匿名评审包 | [配对制作](guides/perform.md) · [匿名评审](guides/review.md) | [0005 配对实验](adr/0005-paired-director-notes.md) |
-
-[演员适配验证集](guides/validation.md)说明如何划分独立片段、冻结单因素对照方案并复核输入。
+| 日常回归、指定真实测试、排查跨工作树依赖 | `test` · `doctor` [本地测试与环境诊断](guides/local.md) | [0002 Windows 运行环境隔离](adr/0002-isolate-windows-runtimes.md) |
+| 从原始剧本编排表演，调用 CLI | `perform` [AI Director Skill](../skills/ai-director/SKILL.md) · [有声表演](guides/perform.md) | [0001 Agent、Skill 与 CLI 的分工](adr/0001-agent-cli-boundary.md) |
+| 接入三维演员，验证形态键和场景 | `actor` [三维演员校验](guides/actor.md) | [0002 Windows 运行环境隔离](adr/0002-isolate-windows-runtimes.md) |
+| 启动 GPT-SoVITS，生成并核听 WAV | `speech` [本地语音合成](guides/speech.md) | [0002 Windows 运行环境隔离](adr/0002-isolate-windows-runtimes.md) |
+| 确定字级时间戳，合入戏剧停顿 | `align` [中文语音强制对齐](guides/align.md) | [0003 表演时间轴](adr/0003-speech-timing.md) |
+| 检查导演指令方向、导出视素、生成运动 | `ldn` [指令校验](guides/perform.md) · [推理](../README.md) | [0003 表演时间轴](adr/0003-speech-timing.md) |
+| 冻结实验计划、恢复批次或独立重放 | `perform` [制作与重放](guides/perform.md) | [0004 冻结实验计划](adr/0004-freeze-performance-plan.md) |
+| 渲染成片，定位异常帧或比较修正版 | `render` · `diagnose` [Blender 渲染](guides/render.md) · [运动诊断与局部预览](guides/diagnose.md) | [0002 Windows 运行环境隔离](adr/0002-isolate-windows-runtimes.md) |
+| 检查 PMX、批量姿势、局部重放或导出 VMD | `pmx` [演员检查、重放及独立 VMD 工具](guides/pmx.md) | [0002 Windows 运行环境隔离](adr/0002-isolate-windows-runtimes.md) |
+| 调参前划分样本、核验来源、冻结单因素对照 | `validation` [演员适配验证集](guides/validation.md) | [0004 冻结实验计划](adr/0004-freeze-performance-plan.md) |
+| 批量比较导演条件、后处理、增益或演员场景 | `experiment` [批量对照实验](guides/experiment.md) | [0004 冻结实验计划](adr/0004-freeze-performance-plan.md) · [0005 配对实验](adr/0005-paired-director-notes.md) |
+| 交付前检查解码、时序、采样和异常帧 | `quality` [交付前检查](guides/render.md#交付前检查) | [0002 Windows 运行环境隔离](adr/0002-isolate-windows-runtimes.md) |
+| 生成配对样本，导出匿名评审包 | `perform pairs` · `review` [配对制作](guides/perform.md) · [匿名评审](guides/review.md) | [0005 配对实验](adr/0005-paired-director-notes.md) |
+| 离线同步比较一至三个实验样本、导出人工记录 | `player` [离线同步比较](guides/review.md#离线同步比较) | [0005 配对实验](adr/0005-paired-director-notes.md) |
 
 ## 设备与性能
 
 [轻薄本与移动设备推理调查（#18）](experiments/hardware-feasibility.md)汇总现有权重、历史耗时、移动 NPU 证据和实测建议。
 
 ## 表情生成模型
-
-[PMX 检查和姿势重放](guides/pmx.md)涵盖单演员检查、静态姿势和已验证运动的局部重放。
 
 [VRoid 补键与 PMX 原生表情映射（#20）](experiments/pmx-arkit.md)记录沃雅妮莎的形变检查、VMD 导出和同帧对照，含样本信息，不放入匿名评审包。
 

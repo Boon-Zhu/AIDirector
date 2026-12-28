@@ -35,7 +35,12 @@ class LdnCliTests(unittest.TestCase):
     def test_top_level_help_succeeds(self):
         result = subprocess.run([sys.executable, "-m", "aidirector", "--help"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0)
-        self.assertIn("ldn", result.stdout)
+        index = Path('docs/README.md').read_text(encoding='utf-8').split('## 设备与性能')[0]
+        commands = [line.split(maxsplit=1) for line in result.stdout.splitlines() if line.startswith('  ')]
+        self.assertIn('ldn', [row[0] for row in commands])
+        for name, purpose in commands:
+            self.assertTrue(purpose)
+            self.assertIn(f'`{name}`', index)
 
     def test_missing_checkpoint_is_a_json_error(self):
         with tempfile.TemporaryDirectory() as directory:

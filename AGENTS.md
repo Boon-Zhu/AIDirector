@@ -4,9 +4,13 @@ AI Director 从中文剧本生成单角色三维表演。Layered Director Notes�
 
 ## 开始工作
 
-1. 先读[术语表](GLOSSARY.md)。涉及制作或实现时，按[文档导航](docs/README.md#制作与排查)选读当前阶段的指南和相关 ADR。变更术语或遇到决策冲突时，遵循[领域文档规则](docs/agents/domain.md)。
+1. 先读[术语表](GLOSSARY.md)。开发、制作、实验或评审前，按[任务与命令索引](docs/README.md#制作与排查)选读指南和相关 ADR。先查已有 CLI，再考虑编写临时脚本。变更术语或遇到决策冲突时，遵循[领域文档规则](docs/agents/domain.md)。
 2. 处理 GitHub 任务使用 GitHub CLI，先读正文、评论和原生阻塞关系。引用任务用 GitHub 的 `#编号`，标题中的 `MVP NN` 是规划序号。用户未指定任务时，从开放、可执行且阻塞已解除的任务中选择，优先 P0。管理 Issue 或调整标签前查[仓库协作](docs/README.md#仓库协作)。
 3. 回顾首轮范围、排查抽动、换演员或调整平滑时，先按[首轮实验与复盘](docs/README.md#首轮实验与复盘)查阅对应材料。报告和复盘含揭盲信息，禁止放入匿名评审包。
+
+## 工具入口
+
+在当前工作树根目录用项目 Python 运行 `python -m aidirector --help` 查看命令和用途，再用 `python -m aidirector <命令> --help` 查看参数。换工作树或缺少依赖时，按[本地指南](docs/guides/local.md)用 `doctor` 核对目标阶段。日常回归用 `python -m aidirector test`，真实推理、Blender 或媒体验收用 `--suite` 显式选择。新增 CLI 时同步更新任务索引和对应指南。
 
 ## 实现边界
 

@@ -80,3 +80,19 @@ python -m aidirector diagnose --before stabilized-brows/input.json --after gain1
 temporal.py 在 30 FPS 的 LDN 通道空间计算音频能量、对称平滑和旋转正交化。finish.py 提供当前演员的视素目标、嘴形混合系数、固定躯干策略与表情增益。原始路径不应用这些修正。rig_blender.py 将相机空间旋转按骨骼静止基底转换，在相机空间分给颈部后只把剩余旋转交给头部。眼骨轴、皮肤材质与绑定属于演员设置。
 
 诊断顺序为原始 NPZ、input.json 的 motion、performance.blend 中的实际骨骼与网格，最后核对成片。report.json 记录 processing、输入摘要、平移和视线比例、实际采样数及可选颈部分配。帧号从源数据的 0 对应到 Blender 的 1。
+
+## 交付前检查
+
+`python -m aidirector quality --video render/performance.mp4 --report render/report.json --config render.toml` 检查无声输出。有声合成版改用对应视频并加 `--sound`。使用 FFmpeg 同目录的 ffprobe。结构错误失败，review 的帧号从源运动 0 起算。旧报告缺实际采样数时保留 unchecked，不能用输入配置推定实际采样。
+
+可在私有渲染配置增加下表。示例只适合特定 960×540 机位。face 为 x、y、宽、高，delta 为暗点与两轴邻域亮度差，spots 为允许数量。contrast 是区域灰度标准差下限，低对比度只能提示检查出画。repeat 是连续相同帧的重复次数，只触发复查。静止、暗场和眨眼均不可据此判定表演失败。
+
+```toml
+[quality]
+size = [960, 540]
+face = [448, 270, 68, 24]
+delta = 80
+spots = 5
+contrast = 4
+repeat = 15
+```

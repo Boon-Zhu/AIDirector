@@ -1,8 +1,8 @@
-"""Static probes and isolated experimental eyelid weights for #28."""
+"""B2 eyelid baseline (joint2), historical variants and static probes for #28."""
 
 
 def eyelids(channels, variant="joint"):
-    """Woyanisha only. Call with a fresh eye layer, never add to old weights."""
+    """Return a replacement eye layer. joint2 is shared by the three PMX actors."""
     if variant == "joint2":
         return _relieve_overlap(channels)
     blend = {"area": 0., "joint": .25, "lower": 1.}[variant]

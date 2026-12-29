@@ -12,7 +12,7 @@ from .pmx_model import parse, brow_change
 from .render import load_motion
 
 
-def replay(base, source, span, *, brows='lift'):
+def replay(base, source, span, *, brows='lift', eyes='legacy'):
     from tools.pmx_curves import calibrated_tracks
     names, raw = load_motion(base / source['names'], base / source['motion'])
     path = base / source['input']
@@ -37,6 +37,15 @@ def replay(base, source, span, *, brows='lift'):
             channels = dict(zip(names, np.clip(pose['motion'][:52], 0, 1)))
             # Replace all four lift keys, including zero weights.
             pose['weights'].update(mapping(channels))
+    if eyes == 'b2':
+        from tools.eye_study import eyelids
+        for pose in poses:
+            weights = pose['weights']
+            # B2 replaces the other five legacy eye tracks and drops these two.
+            del weights['笑い'], weights['ジト目']
+            weights.update(eyelids(dict(zip(names, pose['motion'])), 'joint2'))
+    elif eyes != 'legacy':
+        raise ValueError('unknown eye mapping')
     return poses
 
 
@@ -109,6 +118,8 @@ def main(argv=None):
     p.add_argument('--config', type=Path, required=True)
     p.add_argument('--actor')
     p.add_argument('--frames', type=int, nargs=2)
+    p.add_argument('--eyes', choices=('legacy', 'b2'), default='legacy',
+                   help='Replay only. Use b2 for the approved eyelid baseline (#28).')
     p.add_argument('--brows', choices=('lift', 'v1', 'v2', 'v3'), default='lift',
                    help='Replay only. Experimental v1/v2/v3 for the selected actor (#27).')
     p.add_argument('--out', type=Path)
@@ -117,10 +128,12 @@ def main(argv=None):
     try:
         base = args.config.resolve().parent
         data = json.loads(args.config.read_bytes())
+        if args.eyes != 'legacy' and not args.frames:
+            raise ValueError('eye mapping requires --frames')
         if args.brows != 'lift' and not (args.frames and args.actor):
             raise ValueError('experimental brows require --frames and --actor')
         if args.frames:
-            poses = replay(base, data['source'], args.frames, brows=args.brows)
+            poses = replay(base, data['source'], args.frames, brows=args.brows, eyes=args.eyes)
             source = data['source']['sha256']
         else:
             manifest = base / data['poses']
@@ -141,6 +154,8 @@ def main(argv=None):
             job['source_sha256'] = source
             if args.brows != 'lift':
                 job['mapping'] = 'pmx-family-v1+brows-' + args.brows
+            if args.eyes != 'legacy':
+                job['mapping'] += '+eyes-' + args.eyes
             if args.action == 'render':
                 root = args.out.resolve() / str(i)
                 root.mkdir()

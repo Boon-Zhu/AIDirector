@@ -20,6 +20,15 @@ python -m aidirector pmx render --config .local/pmx.json --actor A --frames 88 8
 
 局部重放需在配置顶层添加 source，包含 names、motion、input 三个文件路径和 input 的已核验 sha256。input 为对应 vrm-v3 的 input.json。源帧从零起算，两端均包含。沿用 tools/pmx_curves.py 的 lower_lids 映射，不重新推理。VMD 另用 `python -m tools.pmx_curves names.json motion.npz output --v3 input.json` 导出。
 
+### 眼形基线 B2（#28）
+
+沃雅妮莎、奥黛塔和达妮卡后续适配对照统一显式传入 `--brows v3 --eyes b2`。更换演员时保持同一 source 和帧范围。B2 仅用于帧重放，报告的 mapping 包含 `+eyes-b2`。省略 `--eyes` 或指定 `--eyes legacy` 复现旧版 lower_lids。静态姿势和独立 VMD 导出沿用原流程。键使用量与待优化项见[眼形记录](../experiments/eye-study.md)。
+
+~~~powershell
+python -m aidirector pmx check --config .local/pmx.json --actor 0 --frames 0 170 --brows v3 --eyes b2
+python -m aidirector pmx render --config .local/pmx.json --actor 0 --frames 0 170 --brows v3 --eyes b2 --out .local/eyes-b2
+~~~
+
 ### 眉形对照（#27）
 
 **后续演员适配对照固定使用 `--brows v3`。** 对比单闭、口型或组合变化时，两组都显式传入该参数。旧版整体升降用 `--brows lift` 复现。这里的基线指眉形映射版本，与 LDN 是否启用导演指令分开记录。

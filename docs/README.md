@@ -39,7 +39,7 @@
 
 [三位演员共用 v3 眉形映射（#27）](experiments/brow-family.md)对照三段同源重放，记录眉头、眉尾、倾角、遮挡和相邻帧变化。含揭盲信息。
 
-[沃雅妮莎眼形探索（#28）](experiments/eye-study.md)比较默认演员与 PMX 的单键、组合、单闭及低头时的虹膜遮挡。含样本信息。
+[三位演员共用 B2 眼形基线（#28）](experiments/eye-study.md)记录已用、低幅和未用键、单闭及低头遮挡。重放使用 `pmx check` 或 `pmx render` 的 `--brows v3 --eyes b2`。含样本信息。
 
 [二次元表演研究笔记](experiments/anime-acting.md)整理漫画符号、THA4 姿势和三维制作案例，提出颜艺与自然运动的混合试验。
 

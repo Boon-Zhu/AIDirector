@@ -38,6 +38,18 @@ class PmxCurvesTests(unittest.TestCase):
                                             motion=self.motion.tolist(), sha256=hashes)))
             src['sha256'] = digest(path)
             original = replay(base, src, (1, 1))[0]
+            baseline, = replay(base, src, (1, 1), brows='v3', eyes='b2')
+            legacy, = replay(base, src, (1, 1), brows='v3')
+            self.assertEqual(baseline['motion'], legacy['motion'])
+            w = baseline['weights']
+            self.assertAlmostEqual(w['ウィンク２'], .6)
+            self.assertEqual(w['ウィンク２右'], 0)
+            self.assertEqual(w['ウィンク'], 0)
+            self.assertNotIn('笑い', w)
+            self.assertNotIn('ジト目', w)
+            for key, value in legacy['weights'].items():
+                if key not in ('まばたき', 'ウィンク', 'ウィンク右', 'びっくり', '笑い', 'ジト目', '下眼上'):
+                    self.assertEqual(w[key], value)
             for version, expected in [('v1', .674), ('v2', 1.), ('v3', 1.)]:
                 pose, = replay(base, src, (1, 1), brows=version)
                 self.assertEqual(pose['frame'], 1)

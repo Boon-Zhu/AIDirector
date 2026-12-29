@@ -33,9 +33,32 @@ class EyeStudyTests(unittest.TestCase):
         names = [k + side for k in ("eyeBlink", "eyeSquint", "eyeWide")
                  for side in ("Left", "Right")]
         for values in itertools.product((0., .5, 1.), repeat=6):
-            for mode in ("area", "joint", "lower"):
+            for mode in ("area", "joint", "lower", "joint2"):
                 w = eyelids(dict(zip(names, values)), mode)
                 self.assertTrue(all(0 <= x <= 1 for x in w.values()))
                 for suffix in ("", "右"):
                     total = w["まばたき"] + w["ウィンク２" + suffix] + w["ウィンク" + suffix]
                     self.assertLessEqual(total + w["びっくり"], 1.000001)
+
+    def test_joint2_preserves_isolated_actions_and_strong_blinks(self):
+        for blink, squint in itertools.product((0, .15, .5, .6, 1), (0, .7)):
+            if blink == .15 and squint:
+                continue
+            channels = dict(eyeBlinkLeft=blink, eyeBlinkRight=blink,
+                            eyeSquintLeft=squint, eyeSquintRight=squint)
+            self.assertEqual(eyelids(channels, "joint2"), eyelids(channels))
+
+    def test_joint2_does_not_transfer_relief_to_other_eye(self):
+        channels = dict(eyeBlinkLeft=.16, eyeBlinkRight=.13, eyeSquintLeft=.68)
+        w = eyelids(channels, "joint2")
+        self.assertLess(w["まばたき"] + w["ウィンク２"], .08)
+        self.assertAlmostEqual(w["まばたき"] + w["ウィンク２右"], .13)
+        self.assertEqual(w["下眼上"], 0)
+
+    def test_joint2_weak_blink_still_closes_progressively(self):
+        for s in (.25, .68, 1.):
+            previous = 0.
+            for i in range(101):
+                w = eyelids(dict(eyeBlinkLeft=i / 100, eyeSquintLeft=s), "joint2")
+                self.assertGreaterEqual(w["ウィンク２"], previous)
+                previous = w["ウィンク２"]

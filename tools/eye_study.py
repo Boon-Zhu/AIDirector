@@ -3,6 +3,8 @@
 
 def eyelids(channels, variant="joint"):
     """Woyanisha only. Call with a fresh eye layer, never add to old weights."""
+    if variant == "joint2":
+        return _relieve_overlap(channels)
     blend = {"area": 0., "joint": .25, "lower": 1.}[variant]
 
     def pair(name):
@@ -28,6 +30,28 @@ def eyelids(channels, variant="joint"):
         mix = blend * min(1., 3 * (1 - s), 2 * room) if variant == "joint" else blend
         weights[key] = max(0., min(room * (1 - .14 * lift),
                                    area + mix * (lower - area)))
+    return weights
+
+
+def _relieve_overlap(channels):
+    """B2: reduce upper-lid travel when weak blink and squint overlap."""
+    weights = eyelids(channels, "joint")
+    shared = weights["まばたき"]
+    residual = ("ウィンク２", "ウィンク２右")
+    adjusted, relief = [], []
+    for key, side in zip(residual, ("Left", "Right")):
+        blink = shared + weights[key]
+        squint = min(1., max(0., channels.get("eyeSquint" + side, 0.)))
+        # Ease out between 0.2 and 0.5 so deliberate closures retain B's timing.
+        t = min(1., max(0., (.5 - blink) / .3))
+        amount = blink * (1 - blink) * squint * t * t * (3 - 2 * t)
+        relief.append(amount)
+        adjusted.append(blink - amount)
+    weights["まばたき"] = min(adjusted)
+    for key, value in zip(residual, adjusted):
+        weights[key] = value - weights["まばたき"]
+    # The lower-lid key is bilateral. Only restore travel lost on both sides.
+    weights["下眼上"] = min(1., weights["下眼上"] + 2 * min(relief))
     return weights
 
 

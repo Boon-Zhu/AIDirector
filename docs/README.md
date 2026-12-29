@@ -17,6 +17,7 @@
 | 冻结实验计划、恢复批次或独立重放 | `perform` [制作与重放](guides/perform.md) | [0004 冻结实验计划](adr/0004-freeze-performance-plan.md) |
 | 渲染成片，定位异常帧或比较修正版 | `render` · `diagnose` [Blender 渲染](guides/render.md) · [运动诊断与局部预览](guides/diagnose.md) | [0002 Windows 运行环境隔离](adr/0002-isolate-windows-runtimes.md) |
 | 检查 PMX、批量姿势、局部重放或导出 VMD | `pmx` [演员检查、重放及独立 VMD 工具](guides/pmx.md) | [0002 Windows 运行环境隔离](adr/0002-isolate-windows-runtimes.md) |
+| 比较局部造型时序与挤眼接管 | `python -m tools.cue_demo` [导演造型原型](guides/cues.md) | [0004 冻结实验计划](adr/0004-freeze-performance-plan.md) |
 | 调参前划分样本、核验来源、冻结单因素对照 | `validation` [演员适配验证集](guides/validation.md) | [0004 冻结实验计划](adr/0004-freeze-performance-plan.md) |
 | 批量比较导演条件、后处理、增益或演员场景 | `experiment` [批量对照实验](guides/experiment.md) | [0004 冻结实验计划](adr/0004-freeze-performance-plan.md) · [0005 配对实验](adr/0005-paired-director-notes.md) |
 | 交付前检查解码、时序、采样和异常帧 | `quality` [交付前检查](guides/render.md#交付前检查) | [0002 Windows 运行环境隔离](adr/0002-isolate-windows-runtimes.md) |

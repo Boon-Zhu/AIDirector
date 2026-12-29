@@ -99,8 +99,9 @@ def render(root):
         if obj.type == 'MESH':
             obj.hide_render = True
     keys, (neck, head, *eyes) = build(scene, model, job, root)
-    scene.camera.data.ortho_scale = .224
-    scene.camera.location.z += .010
+    portrait = job.get('framing') == 'head-shoulders'
+    scene.camera.data.ortho_scale = .46 if portrait else .224
+    scene.camera.location.z += -.026 if portrait else .010
     scene.render.resolution_x = scene.render.resolution_y = 512
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = 'PNG'

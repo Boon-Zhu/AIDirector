@@ -1,0 +1,12 @@
+{
+  "timings": {
+    "reaction": {"start": 7, "enter": 10, "hold": 37, "exit": 12, "curve": "smooth"},
+    "accent": {"start": 83, "enter": 6, "hold": 9, "exit": 9, "curve": "smooth"}
+  },
+  "events": [
+    {"region":"eyes", "shape":"half", "strength":0.93, "timing":"reaction", "delay":0, "enabled":true},
+    {"region":"brows", "shape":"worried", "strength":1, "timing":"reaction", "delay":8, "enabled":true},
+    {"region":"mouth", "shape":"short", "strength":1, "timing":"reaction", "delay":4, "enabled":true},
+    {"region":"eyes", "shape":"squeeze", "strength":1, "timing":"accent", "delay":0, "enabled":true}
+  ]
+}

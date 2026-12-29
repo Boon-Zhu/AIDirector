@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from tools.cue_demo import aligned_words, build
-from tools.director_cues import BROWS, EYES, compose, schedule
+from tools.director_cues import BROWS, EYES, bias_pose, compose, schedule
 
 
 class DirectorCues(unittest.TestCase):
@@ -17,6 +17,28 @@ class DirectorCues(unittest.TestCase):
 
     def track(self, mode='together'):
         return compose(self.poses, self.cfg, mode, self.words)
+
+    def test_persistent_bias_keeps_dynamic_tracks(self):
+        for i, pose in enumerate(self.poses):
+            w = pose['weights']
+            w.update({'困る': i / 400, 'ウィンク右': .15, '下左': i / 171})
+            original = copy.deepcopy(pose)
+            self.assertEqual(bias_pose(pose, tail_drop=0, narrow=0), pose)
+            result = bias_pose(pose, tail_drop=.5, narrow=.8)
+            self.assertEqual(pose, original)
+            self.assertEqual(result['motion'], pose['motion'])
+            for key, value in w.items():
+                self.assertEqual(result['weights'][key], value + (.5 if key == '困る' else 0))
+            self.assertAlmostEqual(result['weights']['じと目'], .8 * max(0, 1 - i / 171 - .105))
+
+    def test_bias_leaves_room_for_wink(self):
+        pose = self.poses[0]
+        pose['weights'].update({'ウィンク右': 0., 'ウィンク２': 1., '困る': .4})
+        w = bias_pose(pose, tail_drop=.95, narrow=1.)['weights']
+        self.assertEqual(w['じと目'], 0.)
+        self.assertEqual(w['困る'], 1.)
+        with self.assertRaises(ValueError):
+            bias_pose(pose, tail_drop=0, narrow=1.01)
 
     def test_inclusive_alignment(self):
         timeline = dict(n_frames=59, script=dict(words=self.words))

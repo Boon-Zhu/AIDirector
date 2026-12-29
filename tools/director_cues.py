@@ -12,6 +12,22 @@ PRESETS = {
 MODES = ('base', 'together', 'staggered', 'accent')
 
 
+def bias_pose(pose, *, tail_drop, narrow):
+    """Add a persistent tendency to a v3/B2 pose without replacing its tracks."""
+    if not (0 <= tail_drop <= 1 and 0 <= narrow <= 1):
+        raise ValueError('bias outside [0, 1]')
+    w = pose['weights'].copy()
+    if tail_drop:
+        w['困る'] = min(1., w['困る'] + tail_drop)
+    if narrow:
+        # A shared upper-lid morph must fit the more closed eye. Leave
+        # extra room for the curved lid and fade out completely at closure.
+        used = max(w['ウィンク２' + side] + .7 * w['ウィンク' + side] for side in ('', '右'))
+        room = max(0., 1 - w['まばたき'] - used)
+        w['じと目'] = narrow * room
+    return dict(pose, weights=w)
+
+
 def smooth(t):
     t = min(1., max(0., t))
     return t * t * (3 - 2 * t)

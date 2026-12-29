@@ -41,6 +41,8 @@
 
 [三位演员共用 B2 眼形基线（#28）](experiments/eye-study.md)记录已用、低幅和未用键、单闭及低头遮挡。重放使用 `pmx check` 或 `pmx render` 的 `--brows v3 --eyes b2`。含样本信息。
 
+[静默嘴部造型边界](experiments/mouth-study.md)对照默认人物和三位 PMX 演员的单键与组合，记录闭唇、嘴角、口宽和不对称控制的限制。
+
 [二次元表演研究笔记](experiments/anime-acting.md)整理漫画符号、THA4 姿势和三维制作案例，提出颜艺与自然运动的混合试验。
 
 [二次元三维表情生成选型](experiments/anime-expression.md)比较 MMD、VRoid 与二维动漫方案，含已有实验结果，不放入匿名评审包。

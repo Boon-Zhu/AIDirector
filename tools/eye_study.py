@@ -1,4 +1,34 @@
-"""Independent static eye probes for #28. No retargeting or time curves."""
+"""Static probes and isolated experimental eyelid weights for #28."""
+
+
+def eyelids(channels, variant="joint"):
+    """Woyanisha only. Call with a fresh eye layer, never add to old weights."""
+    blend = {"area": 0., "joint": .25, "lower": 1.}[variant]
+
+    def pair(name):
+        return [min(1., max(0., channels.get(name + side, 0.)))
+                for side in ("Left", "Right")]
+
+    left, right = blink = pair("eyeBlink")
+    squint = pair("eyeSquint")
+    # Both auxiliary PMX controls are bilateral. Keep them off a closed eye.
+    wide = min(pair("eyeWide")) * (1 - max(blink))
+    lift = min(1., 2 * min(squint)) * (1 - max(blink) - wide)
+    weights = {"まばたき": min(blink), "ウィンク２": max(0., left - right),
+               "ウィンク２右": max(0., right - left), "びっくり": wide,
+               "下眼上": lift}
+    for key, b, s in zip(("ウィンク", "ウィンク右"), blink, squint):
+        # Half-strength and full-strength squint have different area loss.
+        area = (.42 + .22 * s) * s - .08 * lift
+        # Measured lower-edge travel per neutral aperture: 30/56 vs
+        # 36/69 for the curved lid and 8/69 for the shared lower lid.
+        lower = (30 / 56 * s - 8 / 69 * lift) / (36 / 69)
+        room = 1 - b - wide
+        # Fade the extra travel before strong squint turns into a blink.
+        mix = blend * min(1., 3 * (1 - s), 2 * room) if variant == "joint" else blend
+        weights[key] = max(0., min(room * (1 - .14 * lift),
+                                   area + mix * (lower - area)))
+    return weights
 
 
 def reference():

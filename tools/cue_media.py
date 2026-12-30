@@ -8,6 +8,11 @@ from aidirector.perform import digest, write
 
 
 def panel_filter(name, count):
+    if name == 'detail':
+        crops = ''.join(f'[{i}:v]crop=224:224:144:114[c{i}];' for i in range(6))
+        return (crops + '[c0][c1][c2]hstack=inputs=3[top];'
+                '[c3][c4][c5]hstack=inputs=3[bottom];'
+                '[top][bottom]vstack,scale=1344:896:flags=lanczos[v]')
     if name == 'combined' and count == 6:
         return ('[0:v][1:v][2:v]hstack=inputs=3[top];'
                 '[3:v][4:v][5:v]hstack=inputs=3[bottom];[top][bottom]vstack[v]')
@@ -55,7 +60,10 @@ def export(root, audio, ffmpeg):
         '编号、看到了什么变化、何时、是否自然、哪里像切姿势、说话是否清楚。\n'
         '写完后再记录你猜测的人物关系和情绪。封存后再慢放比较。\n', encoding='utf-8-sig')
     videos = []
-    for panel, modes in plan.get('panels', {'compare': list(plan['tracks'])}).items():
+    panels = plan.get('panels', {'compare': list(plan['tracks'])})
+    if len(panels.get('combined', [])) == 6:
+        panels = {**panels, 'detail': panels['combined']}
+    for panel, modes in panels.items():
         sources = [arg for mode in modes for arg in ('-i', review / mapping[mode])]
         video = root / (panel + '.mp4')
         subprocess.run(command + sources + ['-filter_complex', panel_filter(panel, len(modes)),

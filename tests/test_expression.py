@@ -3,7 +3,8 @@ import json
 import unittest
 from pathlib import Path
 
-from tools.expression import PRESETS, SPEECH_KEYS, apply, resolve, silence
+from tools.expression import DEFAULT, PRESETS, SPEECH_KEYS, apply, resolve, silence
+from tools.expression_player import describe
 from tools.expression_demo import build
 
 
@@ -28,6 +29,8 @@ class ContinuousExpression(unittest.TestCase):
                 if region != 'mouth':
                     self.assertEqual(self.run_style(region, preset, strength=0), source)
                 allowed = set(target) | (SPEECH_KEYS if region == 'mouth' else set())
+                if preset == 'half':
+                    allowed.update(('ウィンク', 'ウィンク右', '下眼上'))
                 for p, q in zip(source, self.run_style(region, preset)):
                     self.assertEqual(p['motion'], q['motion'])
                     for key in q['weights'].keys() - allowed:
@@ -39,7 +42,7 @@ class ContinuousExpression(unittest.TestCase):
         first, second = self.run_style('brows', 'sharp', strength=1)[:2]
         self.assertAlmostEqual(first['weights']['怒り'], .08)
         self.assertEqual(first['weights']['怒り左'], .92)
-        self.assertEqual(second['weights']['怒り'], .56)
+        self.assertEqual(second['weights']['怒り'], .7)
 
     def test_blink_squint_and_wide(self):
         self.poses[1]['weights']['まばたき'] = .99
@@ -61,7 +64,7 @@ class ContinuousExpression(unittest.TestCase):
                 self.assertEqual(result[-1]['weights'][key], 0)
             self.assertEqual(result[10:20], self.poses[10:20])
         result = self.run_style('mouth', 'short', strength=1)
-        self.assertEqual(result[0]['weights']['口横狭め'], .61)
+        self.assertEqual(result[0]['weights']['口横狭め'], .74)
         self.assertEqual(result[0]['weights']['あ'], 0)
         self.assertEqual(result[10:20], self.poses[10:20])
         curve = [silence(i, self.words) for i in range(30)]
@@ -79,6 +82,37 @@ class ContinuousExpression(unittest.TestCase):
                 resolve({'eyes': options})
         with self.assertRaises(ValueError):
             resolve({'head': {}})
+
+    def test_strength_scale(self):
+        self.assertEqual(DEFAULT, .7)
+        for region, choices in PRESETS.items():
+            for preset, (reference, maximum) in choices.items():
+                style = {region: {'preset': preset}}
+                self.assertEqual(resolve(style)[region], (.7, reference))
+                style[region]['strength'] = .85
+                _, medium = resolve(style)[region]
+                for key in reference:
+                    self.assertAlmostEqual(medium[key], (reference[key] + maximum[key]) / 2)
+                    self.assertGreater(maximum[key], reference[key])
+                style[region]['strength'] = 1.
+                for key in maximum:
+                    self.assertAlmostEqual(resolve(style)[region][1][key], maximum[key])
+
+    def test_half_eye_rebalances_only_while_open(self):
+        self.poses[1]['weights']['ウィンク'] = .45
+        result = self.run_style('eyes', 'half', strength=.95)
+        self.assertLess(result[0]['weights']['下眼上'], self.weights['下眼上'])
+        self.assertLess(result[0]['weights']['ウィンク'], self.weights['ウィンク'])
+        for key in ('下眼上', 'ウィンク', 'ウィンク右'):
+            self.assertEqual(result[1]['weights'][key], self.poses[1]['weights'][key])
+
+    def test_player_resolves_frozen_strengths_and_omissions(self):
+        styles = [{'brows': {'preset': 'level'}, 'mouth': {'preset': 'short', 'strength': 0}}]
+        plan = dict(styles={'combined': styles}, default_strength=.7, fps=30, tracks={'base': [0]})
+        rows = describe(plan, [])['panels']['combined']
+        self.assertEqual(rows[0]['parts'], [None] * 3)
+        self.assertEqual(rows[1]['parts'], [['平缓眉', .7], None, ['短嘴线', 0]])
+        self.assertEqual(rows[1]['name'], '组合 1')
 
     def test_example_and_reuse(self):
         path = Path(__file__).parents[1] / 'docs/guides/expressions.example.json'

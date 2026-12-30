@@ -6,7 +6,7 @@ from pathlib import Path
 from aidirector.perform import digest, write
 from aidirector.pmx import prepare, render
 from tools.cue_demo import inputs, read
-from tools.expression import PRESETS, apply
+from tools.expression import DEFAULT, PRESETS, apply
 
 
 def build(poses, words, groups):
@@ -54,18 +54,20 @@ def main():
     job, eye = prepare(actor, (base / actor['file']).resolve(), unique)
     if set(job['empty']).intersection(job['keys']):
         raise ValueError('empty morph in use')
-    job.update(mapping='v3+b2+expression-1', framing='head-shoulders',
+    job.update(mapping='v3+b2+expression-2', framing='head-shoulders',
                expression_preview=True, source_sha256=data['source']['sha256'])
     root = args.out.resolve()
     root.mkdir(parents=True)
     write(root / 'comparison.json', dict(actor=args.actor, actor_sha256=job['sha256'],
           scene_sha256=digest(cfg['scene']), source=data['source'], frozen=frozen,
           mapping=job['mapping'], framing=job['framing'], fps=30, panels=panels,
-          styles=groups, presets=PRESETS, tracks=tracks,
+          styles=groups, presets=PRESETS, default_strength=DEFAULT, tracks=tracks,
           controller_sha256=digest(Path(__file__).with_name('expression.py'))))
     render(root, job, eye, cfg)
     from tools.cue_media import export
     export(root, args.plan / 'timeline.wav', cfg['ffmpeg'])
+    from tools.expression_player import publish
+    publish(root)
 
 
 if __name__ == '__main__':

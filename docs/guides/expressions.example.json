@@ -7,19 +7,19 @@
   "eyes": [
     {"eyes":{"preset":"drooping"}},
     {"eyes":{"preset":"upswept"}},
-    {"eyes":{"preset":"half"}}
+    {"eyes":{"preset":"half","strength":0.9}}
   ],
   "mouth": [
     {"mouth":{"preset":"short"}},
-    {"mouth":{"preset":"short_downturned"}},
+    {"mouth":{"preset":"short_downturned","strength":0.9}},
     {"mouth":{"preset":"smile"}},
     {"mouth":{"preset":"parted"}}
   ],
   "combined": [
-    {"brows":{"preset":"sharp"}, "eyes":{"preset":"upswept"}, "mouth":{"preset":"parted","strength":0.7}},
-    {"brows":{"preset":"worried","strength":0.72}, "eyes":{"preset":"half"}, "mouth":{"preset":"short"}},
-    {"brows":{"preset":"level","strength":1}, "eyes":{"preset":"drooping","strength":0.4}, "mouth":{"preset":"smile"}},
-    {"brows":{"preset":"worried","strength":0.8}, "mouth":{"preset":"short","strength":0.9}},
-    {"brows":{"preset":"worried"}, "eyes":{"preset":"drooping"}, "mouth":{"preset":"short_downturned","strength":0.55}}
+    {"brows":{"preset":"sharp"}, "eyes":{"preset":"upswept"}, "mouth":{"preset":"parted","strength":0.58}},
+    {"brows":{"preset":"level","strength":0.85}, "eyes":{"preset":"half","strength":0.95}, "mouth":{"preset":"short","strength":0.85}},
+    {"brows":{"preset":"level","strength":0.82}, "eyes":{"preset":"drooping","strength":0.33}, "mouth":{"preset":"smile","strength":0.85}},
+    {"brows":{"preset":"worried","strength":0.55}, "mouth":{"preset":"parted","strength":0.65}},
+    {"brows":{"preset":"worried","strength":0.95}, "eyes":{"preset":"drooping","strength":0.9}, "mouth":{"preset":"short_downturned","strength":0.9}}
   ]
 }

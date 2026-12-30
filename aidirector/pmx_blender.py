@@ -107,6 +107,19 @@ def render(root):
     scene.render.image_settings.file_format = 'PNG'
     scene.cycles.samples = 16
     scene.cycles.use_denoising = True
+    if job.get('expression_preview'):
+        scene.render.use_persistent_data = True
+        scene.cycles.samples = 8
+        scene.cycles.use_denoising = False
+        scene.render.image_settings.compression = 10
+        devices = bpy.context.preferences.addons['cycles'].preferences
+        if 'CUDA' in {item[0] for item in devices.get_device_types(bpy.context)}:
+            devices.compute_device_type = 'CUDA'
+            devices.refresh_devices()
+            if any(d.type == 'CUDA' for d in devices.devices):
+                for device in devices.devices:
+                    device.use = device.type == 'CUDA'
+                scene.cycles.device = 'GPU'
     scene.view_settings.view_transform = 'Standard'
     for eye in eyes:
         eye.rotation_mode = 'XYZ'

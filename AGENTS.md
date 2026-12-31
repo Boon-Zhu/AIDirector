@@ -12,6 +12,12 @@ AI Director 从中文剧本生成单角色三维表演。Layered Director Notes�
 
 在当前工作树根目录用项目 Python 运行 `python -m aidirector --help` 查看命令和用途，再用 `python -m aidirector <命令> --help` 查看参数。换工作树或缺少依赖时，按[本地指南](docs/guides/local.md)用 `doctor` 核对目标阶段。日常回归用 `python -m aidirector test`，真实推理、Blender 或媒体验收用 `--suite` 显式选择。新增 CLI 时同步更新任务索引和对应指南。
 
+### 实验工具晋升
+
+一次性探索脚本可放在 `.local/`。第二次需要相似脚本、脚本结果将作为验收依据，或后续会话需要复现实验时，先评估哪些逻辑值得复用。优先扩展[已有命令](docs/README.md#制作与排查)，例如 PMX 网格测量归入 `pmx`，媒体核验归入 `quality`，跨版本对照归入 `experiment`。
+
+仍在试验的可复用逻辑放入 `tools/`，稳定的制作、诊断和验收能力归入 `aidirector/`。晋升时将私有输入与通用逻辑分开，补充可公开的测试和复现命令。
+
 ## 实现边界
 
 当前聚焦一位三维演员的面部、头部和视线，固定头肩近景。头颈可分摊旋转，肩膀和躯干保持固定。身体移动留给独立模块。继续直接使用 LDN。
